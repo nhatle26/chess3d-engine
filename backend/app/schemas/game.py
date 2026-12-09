@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -63,6 +64,7 @@ class MoveRecord(BaseModel):
 
     uci: str
     san: str
+    fen_after: str | None = None
 
 
 class GameStateResponse(BaseModel):
@@ -70,6 +72,7 @@ class GameStateResponse(BaseModel):
 
     game_id: str
     fen: str
+    initial_fen: str
     turn: TurnColor
     status: GameStatus
     result: GameResult
@@ -83,3 +86,30 @@ class GameStateResponse(BaseModel):
     last_move: str | None = None
     san: str | None = None
     ai_move: str | None = None
+
+
+class GameSummaryItem(BaseModel):
+    """Summary entry for a persisted game in GET /api/games."""
+
+    game_id: str
+    mode: GameMode
+    player_color: TurnColor
+    engine: str | None = None
+    elo: int | None = None
+    status: GameStatus
+    result: GameResult
+    move_count: int
+    created_at: datetime
+
+
+class GameListResponse(BaseModel):
+    """Paginated list of saved games."""
+
+    games: list[GameSummaryItem]
+
+
+class PgnResponse(BaseModel):
+    """PGN export payload for a single game."""
+
+    game_id: str
+    pgn: str

@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     default_think_time_ms: int = 1000
     log_level: str = "INFO"
     stockfish_path: str = "/usr/local/bin/stockfish"
+    database_url: str = "postgresql+psycopg://chess:change_me@localhost:5432/chess"
+    jwt_secret_key: str = "dev-secret-change-me-in-production"
+    jwt_expire_minutes: int = 10080
 
     @property
     def cors_origins_list(self) -> list[str]:

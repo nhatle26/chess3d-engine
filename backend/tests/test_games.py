@@ -1,25 +1,5 @@
 import chess
-import pytest
 from fastapi.testclient import TestClient
-
-from app.api.games import get_game_service
-from app.main import app
-from app.services.game_service import GameService
-
-
-@pytest.fixture(autouse=True)
-def reset_game_service() -> None:
-    """Use a fresh GameService instance for each test."""
-    service = GameService(default_think_time_ms=1000)
-    app.dependency_overrides[get_game_service] = lambda: service
-    yield
-    app.dependency_overrides.clear()
-
-
-@pytest.fixture
-def client() -> TestClient:
-    """Return a FastAPI TestClient."""
-    return TestClient(app)
 
 
 def test_health_check(client: TestClient) -> None:
@@ -34,6 +14,7 @@ def test_create_game_default(client: TestClient) -> None:
     data = response.json()
     assert data["game_id"]
     assert data["fen"] == chess.STARTING_FEN
+    assert data["initial_fen"] == chess.STARTING_FEN
     assert data["turn"] == "white"
     assert data["status"] == "ongoing"
     assert data["result"] is None
@@ -79,7 +60,9 @@ def test_make_legal_move(client: TestClient) -> None:
     assert data["result"] is None
     assert data["last_move"] == "e2e4"
     assert data["san"] == "e4"
-    assert data["moves"] == [{"uci": "e2e4", "san": "e4"}]
+    assert len(data["moves"]) == 1
+    assert data["moves"][0]["uci"] == "e2e4"
+    assert data["moves"][0]["san"] == "e4"
     assert data["fen"] != chess.STARTING_FEN
 
 
@@ -118,7 +101,6 @@ def test_scholars_mate_checkmate_and_blocks_further_moves(client: TestClient) ->
 
 
 def test_stalemate_detection(client: TestClient) -> None:
-    # White plays Qc7 causing stalemate (Black king on a8, White king on b6)
     fen = "k7/8/1K1Q4/8/8/8/8/8 w - - 0 1"
     game_id = client.post("/api/games", json={"fen": fen}).json()["game_id"]
 
@@ -132,7 +114,6 @@ def test_stalemate_detection(client: TestClient) -> None:
 
 
 def test_insufficient_material_and_promotion(client: TestClient) -> None:
-    # K+P vs K -> promote to Queen
     promo_fen = "4k3/P7/8/8/8/8/8/4K3 w - - 0 1"
     promo_id = client.post("/api/games", json={"fen": promo_fen}).json()["game_id"]
     promo_res = client.post(f"/api/games/{promo_id}/moves", json={"move": "a7a8q"})
@@ -140,7 +121,6 @@ def test_insufficient_material_and_promotion(client: TestClient) -> None:
     assert promo_res.json()["san"] == "a8=Q+"
     assert promo_res.json()["is_check"] is True
 
-    # K vs K
     kvk_fen = "4k3/8/8/8/8/8/8/4K3 w - - 0 1"
     kvk_data = client.post("/api/games", json={"fen": kvk_fen}).json()
     assert kvk_data["status"] == "draw_insufficient_material"

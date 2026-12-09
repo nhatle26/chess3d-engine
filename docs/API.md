@@ -116,9 +116,16 @@ Mọi giao tiếp giữa `frontend/` và `backend/` dùng HTTP REST + JSON (khô
 
 ---
 
-## Giai đoạn 3: Lưu & Xem lại ván đấu (Dự kiến)
-- `GET /api/games`: Danh sách các ván đã lưu (phân trang).
-- `GET /api/games/{game_id}/pgn`: Xuất PGN của ván đấu.
+## Giai đoạn 3: Lưu & Xem lại ván đấu + Đăng nhập
+
+### 6. Đăng ký / Đăng nhập / Thông tin người dùng
+- `POST /api/auth/register`: Body `{ "username": "...", "password": "..." }` → `201 Created` trả `{ "access_token": "...", "token_type": "bearer", "user": { "id": "...", "username": "..." } }`.
+- `POST /api/auth/login`: Body `{ "username": "...", "password": "..." }` → `200 OK` trả cùng schema token + user.
+- `GET /api/auth/me`: Header `Authorization: Bearer <token>` → `200 OK` trả `{ "id": "...", "username": "..." }`.
+
+### 7. Danh sách ván đã lưu & Xuất PGN
+- `GET /api/games`: Query tùy chọn `limit` (mặc định 20), `offset` (mặc định 0). Nếu có token hợp lệ sẽ trả các ván của user đó (kèm ván chưa gắn user nếu cần); trả `{ "games": [...] }` (mỗi phần tử gồm `game_id`, `mode`, `player_color`, `engine`, `elo`, `status`, `result`, `move_count`, `created_at`).
+- `GET /api/games/{game_id}/pgn`: Trả về chuỗi PGN chuẩn của ván đấu (`{ "game_id": "...", "pgn": "..." }`).
 
 ---
 

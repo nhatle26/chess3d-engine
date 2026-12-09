@@ -1,8 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { createGame, getEngines, makeMove, requestAiMove } from "@/lib/api/games";
-import type { EngineInfo, GameConfig, GameStateResponse } from "@/types/game";
+import {
+  createGame,
+  fetchGamePgn,
+  getEngines,
+  getGame,
+  listGames,
+  makeMove,
+  requestAiMove,
+} from "@/lib/api/games";
+import type { EngineInfo, GameConfig, GameStateResponse, GameSummaryItem } from "@/types/game";
 
 const DEFAULT_CONFIG: GameConfig = {
   mode: "pve",
@@ -15,7 +23,9 @@ const DEFAULT_CONFIG: GameConfig = {
 export interface UseChessGameResult {
   game: GameStateResponse | null;
   engines: EngineInfo[];
+  savedGames: GameSummaryItem[];
   config: GameConfig;
+  replayPly: number | null;
   isLoading: boolean;
   isSubmitting: boolean;
   isAiThinking: boolean;
@@ -23,13 +33,19 @@ export interface UseChessGameResult {
   updateConfig: (patch: Partial<GameConfig>) => void;
   startNewGame: (overrideConfig?: GameConfig) => Promise<void>;
   submitMove: (uciMove: string) => Promise<boolean>;
+  refreshSavedGames: () => Promise<void>;
+  openSavedGame: (gameId: string) => Promise<void>;
+  setReplayPly: (ply: number | null) => void;
+  exportPgn: (gameId: string) => Promise<string | null>;
   clearError: () => void;
 }
 
 export function useChessGame(): UseChessGameResult {
   const [game, setGame] = useState<GameStateResponse | null>(null);
   const [engines, setEngines] = useState<EngineInfo[]>([]);
+  const [savedGames, setSavedGames] = useState<GameSummaryItem[]>([]);
   const [config, setConfig] = useState<GameConfig>(DEFAULT_CONFIG);
+  const [replayPly, setReplayPly] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isAiThinking, setIsAiThinking] = useState<boolean>(false);
@@ -39,32 +55,46 @@ export function useChessGame(): UseChessGameResult {
     setConfig((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  const triggerAiIfNeeded = useCallback(async (state: GameStateResponse) => {
-    if (
-      state.mode !== "pve" ||
-      state.status !== "ongoing" ||
-      state.turn === state.player_color
-    ) {
-      return;
-    }
-
-    setIsAiThinking(true);
+  const refreshSavedGames = useCallback(async () => {
     try {
-      const afterAi = await requestAiMove(state.game_id);
-      setGame(afterAi);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Máy không thể thực hiện nước đi.";
-      setError(message);
-    } finally {
-      setIsAiThinking(false);
+      const res = await listGames();
+      setSavedGames(res.games);
+    } catch {
+      // Ignore background history refresh failures
     }
   }, []);
+
+  const triggerAiIfNeeded = useCallback(
+    async (state: GameStateResponse) => {
+      if (
+        state.mode !== "pve" ||
+        state.status !== "ongoing" ||
+        state.turn === state.player_color
+      ) {
+        return;
+      }
+
+      setIsAiThinking(true);
+      try {
+        const afterAi = await requestAiMove(state.game_id);
+        setGame(afterAi);
+        await refreshSavedGames();
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : "Máy không thể thực hiện nước đi.";
+        setError(message);
+      } finally {
+        setIsAiThinking(false);
+      }
+    },
+    [refreshSavedGames],
+  );
 
   const startNewGame = useCallback(
     async (overrideConfig?: GameConfig) => {
       const activeConfig = overrideConfig ?? config;
       setIsLoading(true);
       setError(null);
+      setReplayPly(null);
       try {
         const created = await createGame({
           mode: activeConfig.mode,
@@ -75,6 +105,7 @@ export function useChessGame(): UseChessGameResult {
         });
         setGame(created);
         setIsLoading(false);
+        await refreshSavedGames();
         await triggerAiIfNeeded(created);
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : "Không thể tạo ván đấu mới.";
@@ -82,7 +113,7 @@ export function useChessGame(): UseChessGameResult {
         setIsLoading(false);
       }
     },
-    [config, triggerAiIfNeeded],
+    [config, refreshSavedGames, triggerAiIfNeeded],
   );
 
   useEffect(() => {
@@ -90,7 +121,7 @@ export function useChessGame(): UseChessGameResult {
 
     async function init() {
       try {
-        const [enginesRes, created] = await Promise.all([
+        const [enginesRes, created, historyRes] = await Promise.all([
           getEngines().catch(() => ({ engines: [] })),
           createGame({
             mode: DEFAULT_CONFIG.mode,
@@ -98,12 +129,14 @@ export function useChessGame(): UseChessGameResult {
             engine: DEFAULT_CONFIG.engine,
             depth: DEFAULT_CONFIG.depth,
           }),
+          listGames().catch(() => ({ games: [] })),
         ]);
         if (cancelled) {
           return;
         }
         setEngines(enginesRes.engines);
         setGame(created);
+        setSavedGames(historyRes.games);
         setError(null);
       } catch (err: unknown) {
         if (!cancelled) {
@@ -125,7 +158,7 @@ export function useChessGame(): UseChessGameResult {
 
   const submitMove = useCallback(
     async (uciMove: string): Promise<boolean> => {
-      if (!game || isSubmitting || isAiThinking) {
+      if (!game || isSubmitting || isAiThinking || replayPly !== null) {
         return false;
       }
       setIsSubmitting(true);
@@ -134,6 +167,7 @@ export function useChessGame(): UseChessGameResult {
         const updated = await makeMove(game.game_id, uciMove);
         setGame(updated);
         setIsSubmitting(false);
+        await refreshSavedGames();
         await triggerAiIfNeeded(updated);
         return true;
       } catch (err: unknown) {
@@ -143,8 +177,32 @@ export function useChessGame(): UseChessGameResult {
         return false;
       }
     },
-    [game, isSubmitting, isAiThinking, triggerAiIfNeeded],
+    [game, isSubmitting, isAiThinking, replayPly, refreshSavedGames, triggerAiIfNeeded],
   );
+
+  const openSavedGame = useCallback(async (gameId: string) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const loaded = await getGame(gameId);
+      setGame(loaded);
+      setReplayPly(loaded.moves.length > 0 ? loaded.moves.length : null);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Không thể tải lại ván đấu.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const exportPgn = useCallback(async (gameId: string): Promise<string | null> => {
+    try {
+      const res = await fetchGamePgn(gameId);
+      return res.pgn;
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Không thể xuất PGN.");
+      return null;
+    }
+  }, []);
 
   const clearError = useCallback(() => {
     setError(null);
@@ -153,7 +211,9 @@ export function useChessGame(): UseChessGameResult {
   return {
     game,
     engines,
+    savedGames,
     config,
+    replayPly,
     isLoading,
     isSubmitting,
     isAiThinking,
@@ -161,6 +221,10 @@ export function useChessGame(): UseChessGameResult {
     updateConfig,
     startNewGame,
     submitMove,
+    refreshSavedGames,
+    openSavedGame,
+    setReplayPly,
+    exportPgn,
     clearError,
   };
 }

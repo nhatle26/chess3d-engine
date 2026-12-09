@@ -1,9 +1,20 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.orm import Session
 
+from app.api.auth import get_optional_user
 from app.core.config import get_settings
-from app.schemas.game import AiMoveRequest, CreateGameRequest, GameStateResponse, MoveRequest
+from app.db.database import get_db
+from app.models.chess_models import UserModel
+from app.schemas.game import (
+    AiMoveRequest,
+    CreateGameRequest,
+    GameListResponse,
+    GameStateResponse,
+    MoveRequest,
+    PgnResponse,
+)
 from app.services.game_service import (
     GameAlreadyOverError,
     GameNotFoundError,
@@ -31,17 +42,40 @@ def get_game_service() -> GameService:
 
 
 ServiceDep = Annotated[GameService, Depends(get_game_service)]
+DbDep = Annotated[Session, Depends(get_db)]
+OptionalUserDep = Annotated[UserModel | None, Depends(get_optional_user)]
+
+
+@router.get("", response_model=GameListResponse)
+def list_games(
+    db: DbDep,
+    service: ServiceDep,
+    current_user: OptionalUserDep,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> GameListResponse:
+    """List saved games (filtered by authenticated user when logged in)."""
+    games = service.list_games(
+        db,
+        user_id=current_user.id if current_user else None,
+        limit=limit,
+        offset=offset,
+    )
+    return GameListResponse(games=games)
 
 
 @router.post("", response_model=GameStateResponse, status_code=status.HTTP_201_CREATED)
 def create_game(
+    db: DbDep,
     service: ServiceDep,
+    current_user: OptionalUserDep,
     payload: CreateGameRequest | None = None,
 ) -> GameStateResponse:
     """Create a new chess game."""
     request = payload or CreateGameRequest()
     try:
         return service.create_game(
+            db,
             fen=request.fen,
             think_time_ms=request.think_time_ms,
             mode=request.mode,
@@ -49,6 +83,7 @@ def create_game(
             engine=request.engine,
             elo=request.elo,
             depth=request.depth,
+            user_id=current_user.id if current_user else None,
         )
     except (InvalidFenError, UnsupportedEngineError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
@@ -57,11 +92,26 @@ def create_game(
 @router.get("/{game_id}", response_model=GameStateResponse)
 def get_game(
     game_id: str,
+    db: DbDep,
     service: ServiceDep,
 ) -> GameStateResponse:
     """Retrieve the current state of a game."""
     try:
-        return service.get_game(game_id)
+        return service.get_game(db, game_id)
+    except GameNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.get("/{game_id}/pgn", response_model=PgnResponse)
+def get_game_pgn(
+    game_id: str,
+    db: DbDep,
+    service: ServiceDep,
+) -> PgnResponse:
+    """Export a game in PGN format."""
+    try:
+        pgn = service.export_pgn(db, game_id)
+        return PgnResponse(game_id=game_id, pgn=pgn)
     except GameNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
@@ -70,11 +120,12 @@ def get_game(
 def make_move(
     game_id: str,
     payload: MoveRequest,
+    db: DbDep,
     service: ServiceDep,
 ) -> GameStateResponse:
     """Submit a UCI move for the specified game."""
     try:
-        return service.make_move(game_id, payload.move)
+        return service.make_move(db, game_id, payload.move)
     except GameNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except (InvalidMoveError, GameAlreadyOverError) as exc:
@@ -84,6 +135,7 @@ def make_move(
 @router.post("/{game_id}/ai-move", response_model=GameStateResponse)
 def make_ai_move(
     game_id: str,
+    db: DbDep,
     service: ServiceDep,
     payload: AiMoveRequest | None = None,
 ) -> GameStateResponse:
@@ -91,6 +143,7 @@ def make_ai_move(
     request = payload or AiMoveRequest()
     try:
         return service.make_ai_move(
+            db,
             game_id,
             engine=request.engine,
             elo=request.elo,

@@ -1,30 +1,7 @@
 from unittest.mock import MagicMock, patch
 
 import chess
-import pytest
 from fastapi.testclient import TestClient
-
-from app.api.games import get_game_service
-from app.main import app
-from app.services.game_service import GameService
-
-
-@pytest.fixture(autouse=True)
-def reset_game_service() -> None:
-    """Use a fresh GameService instance for each test."""
-    service = GameService(
-        default_think_time_ms=500,
-        stockfish_path="/nonexistent/stockfish",
-    )
-    app.dependency_overrides[get_game_service] = lambda: service
-    yield
-    app.dependency_overrides.clear()
-
-
-@pytest.fixture
-def client() -> TestClient:
-    """Return a FastAPI TestClient."""
-    return TestClient(app)
 
 
 def test_list_engines_excludes_unfinished_neural_engine(client: TestClient) -> None:
@@ -63,11 +40,9 @@ def test_ai_move_with_minimax_engine(client: TestClient) -> None:
     assert create_res.status_code == 201
     game_id = create_res.json()["game_id"]
 
-    # Human plays e2e4
     move_res = client.post(f"/api/games/{game_id}/moves", json={"move": "e2e4"})
     assert move_res.status_code == 200
 
-    # Minimax replies for Black
     ai_res = client.post(f"/api/games/{game_id}/ai-move")
     assert ai_res.status_code == 200
     data = ai_res.json()
@@ -117,7 +92,6 @@ def test_ai_move_returns_503_when_stockfish_binary_missing(client: TestClient) -
 
 
 def test_ai_move_rejects_finished_game(client: TestClient) -> None:
-    # Scholar's mate already completed
     mate_fen = "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4"
     create_res = client.post(
         "/api/games",

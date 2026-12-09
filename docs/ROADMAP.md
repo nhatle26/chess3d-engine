@@ -13,10 +13,10 @@ Task đánh dấu (NGƯỜI DÙNG TỰ VIẾT): agent chỉ tạo skeleton + tes
 - [x] 2.3 Backend/Frontend cho chọn engine và độ khó
 
 ## Giai đoạn 3 – Lưu ván (đăng nhập là tùy chọn, hỏi người dùng trước)
-- [ ] 3.1 PostgreSQL + lưu/xem lại ván (PGN)
+- [x] 3.1 PostgreSQL + lưu/xem lại ván (PGN)
 
 ## Giai đoạn 4 – Giao diện 3D
-- [ ] 4.1 Bàn cờ 3D bằng react-three-fiber (giữ nguyên API)
+- [x] 4.1 Bàn cờ 3D bằng react-three-fiber (giữ nguyên API)
 
 ## Giai đoạn 5 – Machine Learning
 - [ ] 5.1 (NGƯỜI DÙNG TỰ VIẾT) Dataset: PGN Lichess -> tensor + nhãn (Stockfish chấm)

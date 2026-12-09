@@ -12,6 +12,17 @@ export type TurnColor = "white" | "black";
 
 export type GameMode = "pvp" | "pve";
 
+export interface User {
+  id: string;
+  username: string;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  token_type: string;
+  user: User;
+}
+
 export interface EngineInfo {
   id: string;
   name: string;
@@ -27,11 +38,13 @@ export interface EnginesResponse {
 export interface MoveRecord {
   uci: string;
   san: string;
+  fen_after?: string | null;
 }
 
 export interface GameStateResponse {
   game_id: string;
   fen: string;
+  initial_fen?: string;
   turn: TurnColor;
   status: GameStatus;
   result: GameResult;
@@ -45,6 +58,27 @@ export interface GameStateResponse {
   last_move: string | null;
   san: string | null;
   ai_move: string | null;
+}
+
+export interface GameSummaryItem {
+  game_id: string;
+  mode: GameMode;
+  player_color: TurnColor;
+  engine: string | null;
+  elo: number | null;
+  status: GameStatus;
+  result: GameResult;
+  move_count: number;
+  created_at: string;
+}
+
+export interface GameListResponse {
+  games: GameSummaryItem[];
+}
+
+export interface PgnResponse {
+  game_id: string;
+  pgn: string;
 }
 
 export interface CreateGamePayload {

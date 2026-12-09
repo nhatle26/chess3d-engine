@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, createGame, getApiBaseUrl, getEngines, makeMove, requestAiMove } from "@/lib/api/games";
+import {
+  ApiError,
+  createGame,
+  fetchGamePgn,
+  getApiBaseUrl,
+  getEngines,
+  listGames,
+  makeMove,
+  requestAiMove,
+} from "@/lib/api/games";
 
 describe("games API client", () => {
   afterEach(() => {
@@ -93,5 +102,25 @@ describe("games API client", () => {
       status: 400,
       message: "Illegal move 'e2e5' for current position.",
     } satisfies Partial<ApiError>);
+  });
+
+  it("lists saved games and exports PGN", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ games: [{ game_id: "g1", move_count: 2 }] }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ game_id: "g1", pgn: '[Event "Chess AI Web Game"]\n\n1. e4 e5 *' }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const listRes = await listGames();
+    expect(listRes.games).toHaveLength(1);
+
+    const pgnRes = await fetchGamePgn("g1");
+    expect(pgnRes.pgn).toContain("1. e4 e5");
   });
 });
