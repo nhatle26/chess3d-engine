@@ -1,0 +1,39 @@
+# môi trường / secret
+.env
+*.local
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node
+node_modules/
+.next/
+out/
+
+# dữ liệu và model (nặng, không commit)
+data/
+*.pgn
+*.pgn.zst
+*.pt
+*.pth
+*.onnx
+checkpoints/
+
+# giữ lại kết quả đánh giá nhỏ
+!engine/eval/results/
+!engine/eval/results/*.json
+
+# Stockfish binary (cài trong Docker, không commit)
+stockfish*
+!engine/stockfish_engine.py
+
+# Jupyter / hệ điều hành
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildSquareStyles,
+  buildUciMove,
+  findKingSquare,
+} from "@/components/board/ChessBoard2D";
+
+describe("buildUciMove", () => {
+  it("formats normal moves as 4-character UCI", () => {
+    expect(buildUciMove("wP", "e2", "e4")).toBe("e2e4");
+    expect(buildUciMove("bN", "g8", "f6")).toBe("g8f6");
+  });
+
+  it("appends queen promotion suffix when pawn reaches rank 8 or 1", () => {
+    expect(buildUciMove("wP", "a7", "a8")).toBe("a7a8q");
+    expect(buildUciMove("bP", "h2", "h1")).toBe("h2h1q");
+  });
+
+  it("does not append promotion suffix for non-pawn pieces", () => {
+    expect(buildUciMove("wQ", "d7", "d8")).toBe("d7d8");
+  });
+});
+
+describe("findKingSquare & buildSquareStyles", () => {
+  const initialFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
+  it("finds white and black king squares from FEN", () => {
+    expect(findKingSquare(initialFen, "white")).toBe("e1");
+    expect(findKingSquare(initialFen, "black")).toBe("e8");
+  });
+
+  it("highlights last move and checked king square", () => {
+    const styles = buildSquareStyles(initialFen, "black", true, "e2e4");
+    expect(styles["e2"]).toBeDefined();
+    expect(styles["e4"]).toBeDefined();
+    expect(styles["e8"]).toBeDefined();
+    expect(styles["e1"]).toBeUndefined();
+  });
+});
