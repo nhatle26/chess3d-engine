@@ -15,7 +15,7 @@ const ChessBoard3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[520px] w-full max-w-[640px] items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-sm text-slate-400 sm:h-[620px]">
+      <div className="flex aspect-square w-full max-w-[720px] items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-sm text-slate-400">
         Đang tải bàn cờ 3D...
       </div>
     ),
@@ -74,16 +74,33 @@ export default function HomePage() {
   const boardOrientation = game?.mode === "pve" ? game.player_color : "white";
   const activeLegalMoves = replayPly === null ? (game?.legal_moves ?? []) : [];
 
+  const bottomLabel =
+    game?.mode === "pve"
+      ? `${user?.username ?? "Bạn"} (${boardOrientation === "white" ? "Trắng" : "Đen"})`
+      : "Người chơi 1 (Trắng)";
+
+  const topLabel =
+    game?.mode === "pve"
+      ? game.engine === "stockfish"
+        ? `Stockfish 17 (Elo ${game.elo ?? 1500})`
+        : "Minimax AI (Tự viết)"
+      : "Người chơi 2 (Đen)";
+
+  const topTurnColor = boardOrientation === "white" ? "black" : "white";
+  const bottomTurnColor = boardOrientation;
+
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-[1440px] flex-col px-4 py-5 sm:px-6 lg:px-8">
+    <main className="mx-auto flex min-h-screen w-full max-w-[1600px] flex-col px-4 py-4 sm:px-6 lg:px-8">
       <ToastBanner message={error} onDismiss={clearError} />
 
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-50">Chess AI</h1>
-          <p className="text-xs text-slate-400 sm:text-sm">
-            Bàn cờ 2D / 3D — đấu máy, lưu ván PostgreSQL &amp; xuất PGN
-          </p>
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-3">
+        <div className="flex items-center gap-3">
+          <h1 className="text-xl font-bold tracking-tight text-slate-50 sm:text-2xl">
+            Chess AI
+          </h1>
+          <span className="hidden rounded-md bg-slate-800/80 px-2.5 py-0.5 text-xs text-slate-300 sm:inline">
+            2D / 3D · Stockfish 17 &amp; Minimax
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -95,7 +112,7 @@ export default function HomePage() {
                 onClick={() => setViewMode(mode)}
                 className={`cursor-pointer rounded-md px-3 py-1 font-medium uppercase transition ${
                   viewMode === mode
-                    ? "bg-sky-600 text-white"
+                    ? "bg-emerald-600 text-white"
                     : "text-slate-300 hover:text-white"
                 }`}
               >
@@ -131,54 +148,8 @@ export default function HomePage() {
         </div>
       </header>
 
-      <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(440px,640px)_340px] xl:grid-cols-[minmax(520px,640px)_340px_1fr]">
-        <div className="flex justify-center">
-          {viewMode === "3d" ? (
-            <ChessBoard3D
-              fen={displayedFen}
-              turn={game?.turn ?? "white"}
-              boardOrientation={boardOrientation}
-              isCheck={replayPly === null && (game?.is_check ?? false)}
-              lastMove={displayedLastMove}
-              legalMoves={activeLegalMoves}
-              disabled={isBoardDisabled}
-              onMove={(uciMove) => {
-                void submitMove(uciMove);
-              }}
-            />
-          ) : (
-            <ChessBoard2D
-              fen={displayedFen}
-              turn={game?.turn ?? "white"}
-              boardOrientation={boardOrientation}
-              isCheck={replayPly === null && (game?.is_check ?? false)}
-              lastMove={displayedLastMove}
-              legalMoves={activeLegalMoves}
-              disabled={isBoardDisabled}
-              onMove={(uciMove) => {
-                void submitMove(uciMove);
-              }}
-              onIllegalMove={(uciMove) => {
-                reportError(`Illegal move '${uciMove}' for current position.`);
-              }}
-            />
-          )}
-        </div>
-
-        <GamePanel
-          game={game}
-          engines={engines}
-          config={config}
-          isLoading={isLoading}
-          isSubmitting={isSubmitting}
-          isAiThinking={isAiThinking}
-          onUpdateConfig={updateConfig}
-          onNewGame={(override) => {
-            void startNewGame(override);
-          }}
-        />
-
-        <div className="lg:col-span-2 xl:col-span-1">
+      <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(520px,1fr)_330px] xl:grid-cols-[270px_minmax(600px,1fr)_330px]">
+        <div className="order-3 xl:order-1">
           <GameHistoryPanel
             currentGame={game}
             savedGames={savedGames}
@@ -188,6 +159,88 @@ export default function HomePage() {
             }}
             onChangeReplayPly={setReplayPly}
             onExportPgn={exportPgn}
+          />
+        </div>
+
+        <div className="order-1 flex flex-col items-center xl:order-2">
+          <div className="w-full max-w-[720px]">
+            <div className="mb-2 flex items-center justify-between rounded-lg bg-slate-900/80 px-3 py-2 text-sm">
+              <div className="flex items-center gap-2 font-medium text-slate-200">
+                <span
+                  className={`h-3 w-3 rounded-sm border border-slate-500 ${
+                    topTurnColor === "white" ? "bg-white" : "bg-slate-800"
+                  }`}
+                />
+                <span>{topLabel}</span>
+              </div>
+              {game?.status === "ongoing" && game.turn === topTurnColor && (
+                <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-xs font-medium text-emerald-300">
+                  {isAiThinking ? "Đang nghĩ..." : "Tới lượt"}
+                </span>
+              )}
+            </div>
+
+            {viewMode === "3d" ? (
+              <ChessBoard3D
+                fen={displayedFen}
+                turn={game?.turn ?? "white"}
+                boardOrientation={boardOrientation}
+                isCheck={replayPly === null && (game?.is_check ?? false)}
+                lastMove={displayedLastMove}
+                legalMoves={activeLegalMoves}
+                disabled={isBoardDisabled}
+                onMove={(uciMove) => {
+                  void submitMove(uciMove);
+                }}
+              />
+            ) : (
+              <ChessBoard2D
+                fen={displayedFen}
+                turn={game?.turn ?? "white"}
+                boardOrientation={boardOrientation}
+                isCheck={replayPly === null && (game?.is_check ?? false)}
+                lastMove={displayedLastMove}
+                legalMoves={activeLegalMoves}
+                disabled={isBoardDisabled}
+                onMove={(uciMove) => {
+                  void submitMove(uciMove);
+                }}
+                onIllegalMove={(uciMove) => {
+                  reportError(`Illegal move '${uciMove}' for current position.`);
+                }}
+              />
+            )}
+
+            <div className="mt-2 flex items-center justify-between rounded-lg bg-slate-900/80 px-3 py-2 text-sm">
+              <div className="flex items-center gap-2 font-medium text-slate-200">
+                <span
+                  className={`h-3 w-3 rounded-sm border border-slate-500 ${
+                    bottomTurnColor === "white" ? "bg-white" : "bg-slate-800"
+                  }`}
+                />
+                <span>{bottomLabel}</span>
+              </div>
+              {game?.status === "ongoing" && game.turn === bottomTurnColor && (
+                <span className="rounded bg-sky-500/20 px-2 py-0.5 text-xs font-medium text-sky-300">
+                  Lượt của bạn
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="order-2 xl:order-3">
+          <GamePanel
+            game={game}
+            engines={engines}
+            config={config}
+            isLoading={isLoading}
+            isSubmitting={isSubmitting}
+            isAiThinking={isAiThinking}
+            onUpdateConfig={updateConfig}
+            onNewGame={(override) => {
+              void startNewGame(override);
+            }}
           />
         </div>
       </section>

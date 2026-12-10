@@ -215,7 +215,7 @@ export function ChessBoard3D({
   }
 
   return (
-    <div className="relative h-[520px] w-full max-w-[640px] overflow-hidden rounded-xl border border-slate-700/80 bg-slate-800 shadow-2xl sm:h-[620px]">
+    <div className="relative aspect-square w-full max-w-[720px] overflow-hidden rounded-xl border border-slate-700/80 bg-slate-800 shadow-2xl">
       <Canvas shadows camera={{ position: [0, 7.6, 7.4], fov: 40 }}>
         <color attach="background" args={["#263347"]} />
         <hemisphereLight args={["#f8fafc", "#475569", 0.95]} />

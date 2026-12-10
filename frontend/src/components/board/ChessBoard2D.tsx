@@ -184,7 +184,7 @@ export function ChessBoard2D({
   );
 
   return (
-    <div className="w-full max-w-[640px] overflow-hidden rounded-xl border border-slate-700/80 shadow-2xl">
+    <div className="w-full max-w-[720px] overflow-hidden rounded-xl border border-slate-700/80 shadow-2xl">
       <Chessboard
         options={{
           id: "chess-ai-2d-board",
@@ -194,8 +194,8 @@ export function ChessBoard2D({
           showNotation: true,
           animationDurationInMs: 180,
           squareStyles,
-          darkSquareStyle: { backgroundColor: "#4b7399" },
-          lightSquareStyle: { backgroundColor: "#eae9d2" },
+          darkSquareStyle: { backgroundColor: "#769656" },
+          lightSquareStyle: { backgroundColor: "#eeeed2" },
           onPieceDrop: handlePieceDrop,
           onSquareClick: handleSquareClick,
         }}
