@@ -80,7 +80,7 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(opt.value)}
             className={`flex-1 cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed ${
               active
-                ? "bg-sky-600 text-white disabled:bg-sky-700/70 disabled:text-slate-100"
+                ? "bg-slate-900 text-white shadow-sm disabled:bg-slate-700 disabled:text-slate-200 dark:bg-slate-200 dark:text-slate-900 dark:disabled:bg-slate-400 dark:disabled:text-slate-900"
                 : "text-slate-700 hover:text-slate-950 disabled:text-slate-400 dark:text-slate-300 dark:hover:text-white dark:disabled:text-slate-500"
             }`}
           >
@@ -111,11 +111,11 @@ export function Card({
 export type BadgeTone = "neutral" | "sky" | "success" | "warning" | "error";
 
 const BADGE_CLASSES: Record<BadgeTone, string> = {
-  neutral: "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
-  sky: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  success: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  warning: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  error: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+  neutral: "bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200",
+  sky: "bg-sky-100 text-sky-900 dark:bg-sky-900/50 dark:text-sky-200",
+  success: "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-200",
+  warning: "bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200",
+  error: "bg-rose-100 text-rose-900 dark:bg-rose-900/50 dark:text-rose-200",
 };
 
 export function Badge({
@@ -129,7 +129,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium ${BADGE_CLASSES[tone]} ${className}`}
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${BADGE_CLASSES[tone]} ${className}`}
     >
       {children}
     </span>

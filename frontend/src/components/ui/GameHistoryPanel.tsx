@@ -109,8 +109,8 @@ export function GameHistoryPanel({
           onSelectPly={(ply) => onChangeReplayPly(ply)}
         />
 
-        <div className="mt-3 flex items-center justify-between gap-1.5">
-          <div className="flex items-center gap-1">
+        <div className="mt-3 flex flex-col gap-2">
+          <div className="flex items-center justify-center gap-1.5">
             <Button
               size="sm"
               aria-label="Về nước đầu tiên"
@@ -149,9 +149,10 @@ export function GameHistoryPanel({
             </Button>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="grid grid-cols-3 gap-1.5">
             <Button
               size="sm"
+              className="h-9 rounded-md bg-slate-100 px-3 py-1.5 text-xs hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
               disabled={!currentGame}
               onClick={() => {
                 void handleTogglePgn();
@@ -161,6 +162,7 @@ export function GameHistoryPanel({
             </Button>
             <Button
               size="sm"
+              className="h-9 rounded-md bg-slate-100 px-3 py-1.5 text-xs hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
               disabled={!currentGame}
               onClick={() => {
                 void handleCopyPgn();
@@ -170,6 +172,7 @@ export function GameHistoryPanel({
             </Button>
             <Button
               size="sm"
+              className="h-9 rounded-md bg-slate-100 px-3 py-1.5 text-xs hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
               disabled={!currentGame}
               aria-label="Tải tệp PGN"
               title="Tải tệp PGN"
@@ -177,7 +180,7 @@ export function GameHistoryPanel({
                 void handleDownloadPgn();
               }}
             >
-              Tải
+              Tải PGN
             </Button>
           </div>
         </div>
