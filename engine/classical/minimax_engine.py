@@ -22,8 +22,9 @@ PIECE_VALUES = {
     chess.BISHOP: 330,
     chess.ROOK: 500,
     chess.QUEEN: 900,
-    chess.KING: 0,  
+    chess.KING: 0,
 }
+
 
 def evaluate(board: chess.Board) -> int:
 
@@ -37,13 +38,12 @@ def evaluate(board: chess.Board) -> int:
             else:
                 score -= value
 
-
     return score
 
 
 def order_moves(board: chess.Board) -> list[chess.Move]:
     def move_score(move: chess.Move) -> int:
-        score = 0 
+        score = 0
         if move.promotion is not None:
             score += 10000  # Prioritize promotions
         if board.is_capture(move):
@@ -58,6 +58,7 @@ def order_moves(board: chess.Board) -> list[chess.Move]:
         if board.gives_check(move):
             score += 500  # Prioritize checks
         return score
+
     return sorted(board.legal_moves, key=move_score, reverse=True)
 
 
@@ -78,10 +79,10 @@ class MinimaxEngine:
         if board.is_checkmate():
             return -100_000 - depth if maximizing else 100_000 + depth
 
-        if board.is_game_over(claim_draw=True): 
+        if board.is_game_over(claim_draw=True):
             return 0
-        
-        if depth == 0: 
+
+        if depth == 0:
             return evaluate(board)
 
         for move in order_moves(board):

@@ -1,8 +1,9 @@
 "use client";
 
-import { OrbitControls } from "@react-three/drei";
+import { ContactShadows, OrbitControls, useGLTF } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
-import { useState } from "react";
+import { Suspense, useMemo, useState } from "react";
+import * as THREE from "three";
 import { buildUciMove, findKingSquare } from "@/components/board/ChessBoard2D";
 import type { TurnColor } from "@/types/game";
 
@@ -26,6 +27,15 @@ export interface ChessBoard3DProps {
 
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
 
+const MODEL_PATHS: Record<PieceKind, string> = {
+  p: "/models/pawn.glb",
+  r: "/models/rook.glb",
+  n: "/models/knight.glb",
+  b: "/models/bishop.glb",
+  q: "/models/queen.glb",
+  k: "/models/king.glb",
+};
+
 export function parseFenPieces(fen: string): BoardPiece[] {
   const placement = fen.split(" ")[0];
   if (!placement) {
@@ -45,7 +55,14 @@ export function parseFenPieces(fen: string): BoardPiece[] {
         fileIndex += emptyCount;
       } else if (fileIndex < 8) {
         const lower = ch.toLowerCase();
-        if (lower === "p" || lower === "n" || lower === "b" || lower === "r" || lower === "q" || lower === "k") {
+        if (
+          lower === "p" ||
+          lower === "n" ||
+          lower === "b" ||
+          lower === "r" ||
+          lower === "q" ||
+          lower === "k"
+        ) {
           pieces.push({
             square: `${FILES[fileIndex]}${8 - rankIndex}`,
             kind: lower,
@@ -74,122 +91,57 @@ export function squareToWorldPosition(
   return [file - 3.5, 0, 3.5 - rank];
 }
 
-function PieceMesh({
+function StauntonPieceModel({
   piece,
   position,
+  boardOrientation,
   onSelect,
 }: {
   piece: BoardPiece;
   position: [number, number, number];
+  boardOrientation: TurnColor;
   onSelect: () => void;
 }) {
-  const materialColor = piece.color === "white" ? "#f1ede4" : "#252a34";
-  const accentColor = piece.color === "white" ? "#d6cfc0" : "#3b4252";
+  const { scene } = useGLTF(MODEL_PATHS[piece.kind]);
+
+  const clonedScene = useMemo(() => {
+    const clone = scene.clone(true);
+    const material = new THREE.MeshStandardMaterial({
+      color: piece.color === "white" ? "#f4ebd9" : "#27211d",
+      roughness: piece.color === "white" ? 0.28 : 0.24,
+      metalness: piece.color === "white" ? 0.06 : 0.14,
+    });
+
+    clone.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.material = material;
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+    return clone;
+  }, [scene, piece.color]);
+
+  // Face knights toward the opponent's side
+  const yaw = useMemo(() => {
+    if (piece.kind !== "n") {
+      return 0;
+    }
+    const baseFacing = piece.color === "white" ? Math.PI : 0;
+    return boardOrientation === "black" ? baseFacing + Math.PI : baseFacing;
+  }, [piece.kind, piece.color, boardOrientation]);
 
   return (
-    <group
-      position={[position[0], 0.08, position[2]]}
-      onClick={(e) => {
+    <primitive
+      object={clonedScene}
+      position={[position[0], 0.06, position[2]]}
+      rotation={[0, yaw, 0]}
+      scale={[1.42, 1.42, 1.42]}
+      onClick={(e: { stopPropagation: () => void }) => {
         e.stopPropagation();
         onSelect();
       }}
-    >
-      {/* Base */}
-      <mesh position={[0, 0.07, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.32, 0.36, 0.14, 24]} />
-        <meshStandardMaterial color={materialColor} roughness={0.35} metalness={0.1} />
-      </mesh>
-
-      {piece.kind === "p" && (
-        <>
-          <mesh position={[0, 0.28, 0]} castShadow>
-            <cylinderGeometry args={[0.14, 0.24, 0.3, 20]} />
-            <meshStandardMaterial color={materialColor} roughness={0.35} />
-          </mesh>
-          <mesh position={[0, 0.5, 0]} castShadow>
-            <sphereGeometry args={[0.16, 20, 20]} />
-            <meshStandardMaterial color={materialColor} roughness={0.3} />
-          </mesh>
-        </>
-      )}
-
-      {piece.kind === "r" && (
-        <>
-          <mesh position={[0, 0.36, 0]} castShadow>
-            <cylinderGeometry args={[0.22, 0.26, 0.44, 20]} />
-            <meshStandardMaterial color={materialColor} roughness={0.35} />
-          </mesh>
-          <mesh position={[0, 0.62, 0]} castShadow>
-            <cylinderGeometry args={[0.27, 0.24, 0.12, 8]} />
-            <meshStandardMaterial color={accentColor} roughness={0.35} />
-          </mesh>
-        </>
-      )}
-
-      {piece.kind === "n" && (
-        <>
-          <mesh position={[0, 0.32, 0]} castShadow>
-            <cylinderGeometry args={[0.18, 0.25, 0.36, 20]} />
-            <meshStandardMaterial color={materialColor} roughness={0.35} />
-          </mesh>
-          <mesh position={[0, 0.58, 0.04]} rotation={[0.35, 0, 0]} castShadow>
-            <boxGeometry args={[0.22, 0.32, 0.34]} />
-            <meshStandardMaterial color={materialColor} roughness={0.3} />
-          </mesh>
-        </>
-      )}
-
-      {piece.kind === "b" && (
-        <>
-          <mesh position={[0, 0.38, 0]} castShadow>
-            <cylinderGeometry args={[0.15, 0.25, 0.48, 20]} />
-            <meshStandardMaterial color={materialColor} roughness={0.35} />
-          </mesh>
-          <mesh position={[0, 0.7, 0]} castShadow>
-            <coneGeometry args={[0.16, 0.24, 20]} />
-            <meshStandardMaterial color={materialColor} roughness={0.3} />
-          </mesh>
-          <mesh position={[0, 0.85, 0]} castShadow>
-            <sphereGeometry args={[0.06, 16, 16]} />
-            <meshStandardMaterial color={accentColor} roughness={0.3} />
-          </mesh>
-        </>
-      )}
-
-      {piece.kind === "q" && (
-        <>
-          <mesh position={[0, 0.44, 0]} castShadow>
-            <cylinderGeometry args={[0.16, 0.27, 0.6, 24]} />
-            <meshStandardMaterial color={materialColor} roughness={0.3} />
-          </mesh>
-          <mesh position={[0, 0.78, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-            <torusGeometry args={[0.16, 0.05, 12, 24]} />
-            <meshStandardMaterial color={accentColor} roughness={0.25} metalness={0.2} />
-          </mesh>
-          <mesh position={[0, 0.88, 0]} castShadow>
-            <sphereGeometry args={[0.09, 16, 16]} />
-            <meshStandardMaterial color={materialColor} roughness={0.25} />
-          </mesh>
-        </>
-      )}
-
-      {piece.kind === "k" && (
-        <>
-          <mesh position={[0, 0.48, 0]} castShadow>
-            <cylinderGeometry args={[0.18, 0.28, 0.68, 24]} />
-            <meshStandardMaterial color={materialColor} roughness={0.3} />
-          </mesh>
-          <mesh position={[0, 0.88, 0]} castShadow>
-            <boxGeometry args={[0.08, 0.24, 0.08]} />
-            <meshStandardMaterial color={accentColor} roughness={0.25} metalness={0.2} />
-          </mesh>
-          <mesh position={[0, 0.92, 0]} castShadow>
-            <boxGeometry args={[0.2, 0.07, 0.08]} />
-            <meshStandardMaterial color={accentColor} roughness={0.25} metalness={0.2} />
-          </mesh>
-        </>
-      )}
-    </group>
+    />
   );
 }
 
@@ -254,15 +206,23 @@ export function ChessBoard3D({
 
   return (
     <div className="relative h-[480px] w-full max-w-[560px] overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950 shadow-2xl sm:h-[540px]">
-      <Canvas shadows camera={{ position: [0, 7.5, 7.2], fov: 42 }}>
-        <ambientLight intensity={0.65} />
-        <directionalLight position={[6, 12, 8]} intensity={1.15} castShadow />
-        <directionalLight position={[-6, 8, -6]} intensity={0.35} />
+      <Canvas shadows camera={{ position: [0, 7.6, 7.4], fov: 40 }}>
+        <color attach="background" args={["#0b1120"]} />
+        <ambientLight intensity={0.55} />
+        <directionalLight
+          position={[6, 12, 8]}
+          intensity={1.35}
+          color="#fff7ed"
+          castShadow
+          shadow-mapSize={[1024, 1024]}
+        />
+        <directionalLight position={[-6, 8, -6]} intensity={0.45} color="#bfdbfe" />
+        <pointLight position={[0, 6, 0]} intensity={0.4} color="#fef3c7" />
 
-        {/* Wooden board base */}
+        {/* Walnut wooden frame */}
         <mesh position={[0, -0.14, 0]} receiveShadow>
-          <boxGeometry args={[8.5, 0.28, 8.5]} />
-          <meshStandardMaterial color="#1e293b" roughness={0.7} />
+          <boxGeometry args={[8.7, 0.28, 8.7]} />
+          <meshStandardMaterial color="#3b2314" roughness={0.55} metalness={0.05} />
         </mesh>
 
         {/* 64 squares */}
@@ -272,7 +232,7 @@ export function ChessBoard3D({
           const isLight = (fileIndex + rankIndex) % 2 === 1;
           const [x, , z] = squareToWorldPosition(square, boardOrientation);
 
-          let color = isLight ? "#eae9d2" : "#4b7399";
+          let color = isLight ? "#ebd9b4" : "#7a4e2d";
           if (square === checkedKingSquare) {
             color = "#dc2626";
           } else if (square === selectedSquare) {
@@ -291,24 +251,29 @@ export function ChessBoard3D({
                 handleSquareClick(square);
               }}
             >
-              <boxGeometry args={[0.99, 0.08, 0.99]} />
-              <meshStandardMaterial color={color} roughness={0.6} />
+              <boxGeometry args={[0.995, 0.08, 0.995]} />
+              <meshStandardMaterial color={color} roughness={0.45} metalness={0.04} />
             </mesh>
           );
         })}
 
-        {/* Pieces */}
-        {pieces.map((piece) => {
-          const pos = squareToWorldPosition(piece.square, boardOrientation);
-          return (
-            <PieceMesh
-              key={`${piece.square}-${piece.color}-${piece.kind}`}
-              piece={piece}
-              position={pos}
-              onSelect={() => handleSquareClick(piece.square)}
-            />
-          );
-        })}
+        <ContactShadows position={[0, 0.062, 0]} opacity={0.45} scale={9.5} blur={1.6} far={2} />
+
+        {/* Staunton GLB Pieces */}
+        <Suspense fallback={null}>
+          {pieces.map((piece) => {
+            const pos = squareToWorldPosition(piece.square, boardOrientation);
+            return (
+              <StauntonPieceModel
+                key={`${piece.square}-${piece.color}-${piece.kind}`}
+                piece={piece}
+                position={pos}
+                boardOrientation={boardOrientation}
+                onSelect={() => handleSquareClick(piece.square)}
+              />
+            );
+          })}
+        </Suspense>
 
         <OrbitControls
           enablePan={false}
@@ -319,7 +284,7 @@ export function ChessBoard3D({
       </Canvas>
 
       <div className="pointer-events-none absolute right-3 bottom-2.5 left-3 flex justify-between rounded bg-slate-950/75 px-2.5 py-1 text-[11px] text-slate-300">
-        <span>Kéo để xoay · Cuộn để zoom</span>
+        <span>Staunton 3D · Kéo để xoay · Cuộn để zoom</span>
         <span>
           {selectedSquare ? `Đang chọn: ${selectedSquare}` : "Click quân rồi click ô để đi"}
         </span>
@@ -327,3 +292,7 @@ export function ChessBoard3D({
     </div>
   );
 }
+
+Object.values(MODEL_PATHS).forEach((path) => {
+  useGLTF.preload(path);
+});
