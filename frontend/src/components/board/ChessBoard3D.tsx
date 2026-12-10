@@ -26,6 +26,7 @@ export interface ChessBoard3DProps {
   isCheck?: boolean;
   lastMove?: string | null;
   legalMoves?: string[];
+  theme?: "dark" | "light";
   disabled?: boolean;
   onMove: (uciMove: string) => void;
 }
@@ -156,6 +157,7 @@ export function ChessBoard3D({
   isCheck = false,
   lastMove = null,
   legalMoves = [],
+  theme = "dark",
   disabled = false,
   onMove,
 }: ChessBoard3DProps) {
@@ -215,9 +217,9 @@ export function ChessBoard3D({
   }
 
   return (
-    <div className="relative aspect-square w-full max-w-[720px] overflow-hidden rounded-xl border border-slate-700/80 bg-slate-800 shadow-2xl">
+    <div className="relative aspect-square w-full max-w-[min(78vh,820px)] overflow-hidden rounded-xl border border-slate-300 bg-slate-200 shadow-2xl dark:border-slate-700/80 dark:bg-slate-800">
       <Canvas shadows camera={{ position: [0, 7.6, 7.4], fov: 40 }}>
-        <color attach="background" args={["#263347"]} />
+        <color attach="background" args={[theme === "light" ? "#e2e8f0" : "#263347"]} />
         <hemisphereLight args={["#f8fafc", "#475569", 0.95]} />
         <ambientLight intensity={0.65} />
         <directionalLight

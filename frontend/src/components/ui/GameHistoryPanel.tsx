@@ -44,11 +44,13 @@ export function GameHistoryPanel({
 
   return (
     <section className="flex w-full flex-col gap-4">
-      <div className="rounded-xl border border-slate-800 bg-slate-900/90 p-4 shadow-xl">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xl dark:border-slate-800 dark:bg-slate-900/90">
         <div className="mb-3 flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-slate-100">Xem lại nước đi &amp; PGN</h3>
-            <p className="text-xs text-slate-400">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Xem lại nước đi &amp; PGN
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               {replayPly !== null
                 ? `Đang xem nước ${activePly}/${totalMoves} (khóa đi quân)`
                 : `Đang ở nước mới nhất (${totalMoves})`}
@@ -60,7 +62,7 @@ export function GameHistoryPanel({
               void handleDownloadPgn();
             }}
             disabled={!currentGame}
-            className="cursor-pointer rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-100 transition hover:bg-slate-700 disabled:opacity-50"
+            className="cursor-pointer rounded-md border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-800 transition hover:bg-slate-200 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
           >
             Tải PGN
           </button>
@@ -71,7 +73,7 @@ export function GameHistoryPanel({
             type="button"
             disabled={!currentGame || totalMoves === 0 || activePly === 0}
             onClick={() => onChangeReplayPly(0)}
-            className="cursor-pointer rounded bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+            className="cursor-pointer rounded bg-slate-200 px-2.5 py-1 text-xs text-slate-800 hover:bg-slate-300 disabled:opacity-40 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             |&lt; Đầu
           </button>
@@ -79,7 +81,7 @@ export function GameHistoryPanel({
             type="button"
             disabled={!currentGame || totalMoves === 0 || activePly <= 0}
             onClick={() => onChangeReplayPly(Math.max(0, activePly - 1))}
-            className="cursor-pointer rounded bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+            className="cursor-pointer rounded bg-slate-200 px-2.5 py-1 text-xs text-slate-800 hover:bg-slate-300 disabled:opacity-40 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             &lt; Lùi
           </button>
@@ -87,7 +89,7 @@ export function GameHistoryPanel({
             type="button"
             disabled={!currentGame || totalMoves === 0 || activePly >= totalMoves}
             onClick={() => onChangeReplayPly(Math.min(totalMoves, activePly + 1))}
-            className="cursor-pointer rounded bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+            className="cursor-pointer rounded bg-slate-200 px-2.5 py-1 text-xs text-slate-800 hover:bg-slate-300 disabled:opacity-40 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             Tiến &gt;
           </button>
@@ -95,7 +97,7 @@ export function GameHistoryPanel({
             type="button"
             disabled={!currentGame || totalMoves === 0 || activePly === totalMoves}
             onClick={() => onChangeReplayPly(totalMoves)}
-            className="cursor-pointer rounded bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+            className="cursor-pointer rounded bg-slate-200 px-2.5 py-1 text-xs text-slate-800 hover:bg-slate-300 disabled:opacity-40 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             Cuối &gt;|
           </button>
@@ -111,19 +113,21 @@ export function GameHistoryPanel({
         </div>
 
         {pgnPreview && (
-          <pre className="mt-3 max-h-28 overflow-auto rounded border border-slate-800 bg-slate-950 p-2 font-mono text-[11px] text-slate-300">
+          <pre className="mt-3 max-h-28 overflow-auto rounded border border-slate-200 bg-slate-50 p-2 font-mono text-[11px] text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
             {pgnPreview}
           </pre>
         )}
       </div>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900/90 p-4 shadow-xl">
-        <h3 className="mb-3 text-sm font-semibold text-slate-100">Ván đấu đã lưu</h3>
-        <div className="max-h-72 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/60">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xl dark:border-slate-800 dark:bg-slate-900/90">
+        <h3 className="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
+          Ván đấu đã lưu
+        </h3>
+        <div className="max-h-[420px] overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950/60">
           {savedGames.length === 0 ? (
             <p className="py-6 text-center text-xs text-slate-500">Chưa có ván nào được lưu.</p>
           ) : (
-            <ul className="divide-y divide-slate-800/80 text-xs">
+            <ul className="divide-y divide-slate-200/80 text-xs dark:divide-slate-800/80">
               {savedGames.map((item) => {
                 const isSelected = currentGame?.game_id === item.game_id;
                 return (
@@ -131,8 +135,10 @@ export function GameHistoryPanel({
                     <button
                       type="button"
                       onClick={() => onSelectGame(item.game_id)}
-                      className={`flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left transition hover:bg-slate-800/70 ${
-                        isSelected ? "bg-slate-800/90 text-sky-300" : "text-slate-300"
+                      className={`flex w-full cursor-pointer items-center justify-between px-3 py-2.5 text-left transition hover:bg-slate-200/60 dark:hover:bg-slate-800/70 ${
+                        isSelected
+                          ? "bg-sky-50 text-sky-700 dark:bg-slate-800/90 dark:text-sky-300"
+                          : "text-slate-700 dark:text-slate-300"
                       }`}
                     >
                       <span>
@@ -141,7 +147,7 @@ export function GameHistoryPanel({
                           : "2 người"}{" "}
                         · {item.move_count} nước
                       </span>
-                      <span className="font-mono text-slate-400">
+                      <span className="font-mono text-slate-500 dark:text-slate-400">
                         {item.result ?? item.status}
                       </span>
                     </button>

@@ -184,7 +184,7 @@ export function ChessBoard2D({
   );
 
   return (
-    <div className="w-full max-w-[720px] overflow-hidden rounded-xl border border-slate-700/80 shadow-2xl">
+    <div className="w-full max-w-[min(78vh,820px)] overflow-hidden rounded-xl border border-slate-300 shadow-2xl dark:border-slate-700/80">
       <Chessboard
         options={{
           id: "chess-ai-2d-board",

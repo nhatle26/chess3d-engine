@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChessBoard2D } from "@/components/board/ChessBoard2D";
 import { AuthBar } from "@/components/ui/AuthBar";
 import { GameHistoryPanel } from "@/components/ui/GameHistoryPanel";
@@ -15,7 +15,7 @@ const ChessBoard3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex aspect-square w-full max-w-[720px] items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-sm text-slate-400">
+      <div className="flex aspect-square w-full max-w-[min(78vh,820px)] items-center justify-center rounded-xl border border-slate-300 bg-slate-200 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
         Đang tải bàn cờ 3D...
       </div>
     ),
@@ -26,7 +26,18 @@ const INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 export default function HomePage() {
   const [viewMode, setViewMode] = useState<"2d" | "3d">("2d");
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
   const { user, isAuthLoading, authError, login, register, logout, clearAuthError } = useAuth();
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === "dark") {
+      root.classList.add("dark");
+    } else {
+      root.classList.remove("dark");
+    }
+  }, [theme]);
+
   const {
     game,
     engines,
@@ -90,21 +101,38 @@ export default function HomePage() {
   const bottomTurnColor = boardOrientation;
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-[1600px] flex-col px-4 py-4 sm:px-6 lg:px-8">
+    <main className="flex min-h-screen w-full flex-col px-4 py-4 sm:px-6 lg:px-8">
       <ToastBanner message={error} onDismiss={clearError} />
 
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-3">
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-4 border-b border-slate-300 pb-3 dark:border-slate-800">
         <div className="flex items-center gap-3">
-          <h1 className="text-xl font-bold tracking-tight text-slate-50 sm:text-2xl">
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-50">
             Chess AI
           </h1>
-          <span className="hidden rounded-md bg-slate-800/80 px-2.5 py-0.5 text-xs text-slate-300 sm:inline">
+          <span className="hidden rounded-md bg-slate-200 px-2.5 py-0.5 text-xs text-slate-700 sm:inline dark:bg-slate-800/80 dark:text-slate-300">
             2D / 3D · Stockfish 17 &amp; Minimax
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-xs">
+          <div className="flex rounded-lg border border-slate-300 bg-white p-0.5 text-xs dark:border-slate-700 dark:bg-slate-900">
+            {(["light", "dark"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTheme(t)}
+                className={`cursor-pointer rounded-md px-2.5 py-1 font-medium transition ${
+                  theme === t
+                    ? "bg-sky-600 text-white"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                }`}
+              >
+                {t === "light" ? "Nền sáng" : "Nền tối"}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex rounded-lg border border-slate-300 bg-white p-0.5 text-xs dark:border-slate-700 dark:bg-slate-900">
             {(["2d", "3d"] as const).map((mode) => (
               <button
                 key={mode}
@@ -113,7 +141,7 @@ export default function HomePage() {
                 className={`cursor-pointer rounded-md px-3 py-1 font-medium uppercase transition ${
                   viewMode === mode
                     ? "bg-emerald-600 text-white"
-                    : "text-slate-300 hover:text-white"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
                 }`}
               >
                 {mode}
@@ -148,7 +176,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(520px,1fr)_330px] xl:grid-cols-[270px_minmax(600px,1fr)_330px]">
+      <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(520px,1fr)_350px] xl:grid-cols-[310px_minmax(0,1fr)_360px] 2xl:grid-cols-[350px_minmax(0,1fr)_400px]">
         <div className="order-3 xl:order-1">
           <GameHistoryPanel
             currentGame={game}
@@ -163,9 +191,9 @@ export default function HomePage() {
         </div>
 
         <div className="order-1 flex flex-col items-center xl:order-2">
-          <div className="w-full max-w-[720px]">
-            <div className="mb-2 flex items-center justify-between rounded-lg bg-slate-900/80 px-3 py-2 text-sm">
-              <div className="flex items-center gap-2 font-medium text-slate-200">
+          <div className="w-full max-w-[min(78vh,820px)]">
+            <div className="mb-2 flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+              <div className="flex items-center gap-2 font-medium text-slate-800 dark:text-slate-200">
                 <span
                   className={`h-3 w-3 rounded-sm border border-slate-500 ${
                     topTurnColor === "white" ? "bg-white" : "bg-slate-800"
@@ -174,7 +202,7 @@ export default function HomePage() {
                 <span>{topLabel}</span>
               </div>
               {game?.status === "ongoing" && game.turn === topTurnColor && (
-                <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-xs font-medium text-emerald-300">
+                <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
                   {isAiThinking ? "Đang nghĩ..." : "Tới lượt"}
                 </span>
               )}
@@ -188,6 +216,7 @@ export default function HomePage() {
                 isCheck={replayPly === null && (game?.is_check ?? false)}
                 lastMove={displayedLastMove}
                 legalMoves={activeLegalMoves}
+                theme={theme}
                 disabled={isBoardDisabled}
                 onMove={(uciMove) => {
                   void submitMove(uciMove);
@@ -211,8 +240,8 @@ export default function HomePage() {
               />
             )}
 
-            <div className="mt-2 flex items-center justify-between rounded-lg bg-slate-900/80 px-3 py-2 text-sm">
-              <div className="flex items-center gap-2 font-medium text-slate-200">
+            <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+              <div className="flex items-center gap-2 font-medium text-slate-800 dark:text-slate-200">
                 <span
                   className={`h-3 w-3 rounded-sm border border-slate-500 ${
                     bottomTurnColor === "white" ? "bg-white" : "bg-slate-800"
@@ -221,7 +250,7 @@ export default function HomePage() {
                 <span>{bottomLabel}</span>
               </div>
               {game?.status === "ongoing" && game.turn === bottomTurnColor && (
-                <span className="rounded bg-sky-500/20 px-2 py-0.5 text-xs font-medium text-sky-300">
+                <span className="rounded bg-sky-500/20 px-2 py-0.5 text-xs font-medium text-sky-700 dark:text-sky-300">
                   Lượt của bạn
                 </span>
               )}

@@ -41,13 +41,13 @@ export function AuthBar({
   if (user) {
     return (
       <div className="flex items-center gap-3 text-sm">
-        <span className="rounded-md bg-slate-800/90 px-2.5 py-1 text-slate-200">
-          Xin chào, <strong className="text-sky-300">{user.username}</strong>
+        <span className="rounded-md bg-slate-200 px-2.5 py-1 text-slate-800 dark:bg-slate-800/90 dark:text-slate-200">
+          Xin chào, <strong className="text-sky-700 dark:text-sky-300">{user.username}</strong>
         </span>
         <button
           type="button"
           onClick={onLogout}
-          className="cursor-pointer rounded-md border border-slate-700 px-2.5 py-1 text-xs text-slate-300 transition hover:bg-slate-800"
+          className="cursor-pointer rounded-md border border-slate-300 px-2.5 py-1 text-xs text-slate-700 transition hover:bg-slate-200 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           Đăng xuất
         </button>
@@ -64,7 +64,7 @@ export function AuthBar({
             onClearAuthError();
             setMode(mode === "login" ? null : "login");
           }}
-          className="cursor-pointer rounded-md border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800"
+          className="cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-transparent dark:text-slate-200 dark:hover:bg-slate-800"
         >
           Đăng nhập
         </button>
@@ -74,7 +74,7 @@ export function AuthBar({
             onClearAuthError();
             setMode(mode === "register" ? null : "register");
           }}
-          className="cursor-pointer rounded-md bg-slate-800 px-3 py-1.5 text-xs font-medium text-sky-300 transition hover:bg-slate-700"
+          className="cursor-pointer rounded-md bg-slate-200 px-3 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-slate-300 dark:bg-slate-800 dark:text-sky-300 dark:hover:bg-slate-700"
         >
           Đăng ký
         </button>
@@ -85,7 +85,7 @@ export function AuthBar({
           onSubmit={(e) => {
             void handleSubmit(e);
           }}
-          className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 p-2.5 text-xs shadow-lg"
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-300 bg-white p-2.5 text-xs shadow-lg dark:border-slate-800 dark:bg-slate-900"
         >
           <input
             type="text"
@@ -94,7 +94,7 @@ export function AuthBar({
             placeholder="Tên đăng nhập"
             required
             minLength={3}
-            className="w-32 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+            className="w-32 rounded border border-slate-300 bg-slate-50 px-2 py-1 text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           />
           <input
             type="password"
@@ -103,7 +103,7 @@ export function AuthBar({
             placeholder="Mật khẩu (>=6)"
             required
             minLength={6}
-            className="w-32 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+            className="w-32 rounded border border-slate-300 bg-slate-50 px-2 py-1 text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           />
           <button
             type="submit"
@@ -112,7 +112,7 @@ export function AuthBar({
           >
             {mode === "register" ? "Tạo tài khoản" : "Vào"}
           </button>
-          {authError && <span className="w-full text-rose-300">{authError}</span>}
+          {authError && <span className="w-full text-rose-600 dark:text-rose-300">{authError}</span>}
         </form>
       )}
     </div>
