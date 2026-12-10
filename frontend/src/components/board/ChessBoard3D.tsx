@@ -4,7 +4,11 @@ import { ContactShadows, OrbitControls, useGLTF } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { Suspense, useMemo, useState } from "react";
 import * as THREE from "three";
-import { buildUciMove, findKingSquare } from "@/components/board/ChessBoard2D";
+import {
+  buildUciMove,
+  findKingSquare,
+  getLegalTargetsFromSquare,
+} from "@/components/board/ChessBoard2D";
 import type { TurnColor } from "@/types/game";
 
 export type PieceKind = "p" | "n" | "b" | "r" | "q" | "k";
@@ -21,6 +25,7 @@ export interface ChessBoard3DProps {
   boardOrientation?: TurnColor;
   isCheck?: boolean;
   lastMove?: string | null;
+  legalMoves?: string[];
   disabled?: boolean;
   onMove: (uciMove: string) => void;
 }
@@ -107,9 +112,9 @@ function StauntonPieceModel({
   const clonedScene = useMemo(() => {
     const clone = scene.clone(true);
     const material = new THREE.MeshStandardMaterial({
-      color: piece.color === "white" ? "#f4ebd9" : "#27211d",
-      roughness: piece.color === "white" ? 0.28 : 0.24,
-      metalness: piece.color === "white" ? 0.06 : 0.14,
+      color: piece.color === "white" ? "#f6efe2" : "#3f3834",
+      roughness: piece.color === "white" ? 0.25 : 0.24,
+      metalness: piece.color === "white" ? 0.06 : 0.2,
     });
 
     clone.traverse((child) => {
@@ -122,7 +127,6 @@ function StauntonPieceModel({
     return clone;
   }, [scene, piece.color]);
 
-  // Face knights toward the opponent's side
   const yaw = useMemo(() => {
     if (piece.kind !== "n") {
       return 0;
@@ -151,6 +155,7 @@ export function ChessBoard3D({
   boardOrientation = "white",
   isCheck = false,
   lastMove = null,
+  legalMoves = [],
   disabled = false,
   onMove,
 }: ChessBoard3DProps) {
@@ -161,6 +166,11 @@ export function ChessBoard3D({
   const checkedKingSquare = isCheck ? findKingSquare(fen, turn) : null;
   const lastFrom = lastMove && lastMove.length >= 4 ? lastMove.slice(0, 2) : null;
   const lastTo = lastMove && lastMove.length >= 4 ? lastMove.slice(2, 4) : null;
+  const legalTargets = useMemo(
+    () => (selectedSquare ? getLegalTargetsFromSquare(legalMoves, selectedSquare) : []),
+    [legalMoves, selectedSquare],
+  );
+  const legalTargetSet = useMemo(() => new Set(legalTargets), [legalTargets]);
 
   const handleSquareClick = (square: string) => {
     if (disabled) {
@@ -205,24 +215,24 @@ export function ChessBoard3D({
   }
 
   return (
-    <div className="relative h-[480px] w-full max-w-[560px] overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950 shadow-2xl sm:h-[540px]">
+    <div className="relative h-[520px] w-full max-w-[640px] overflow-hidden rounded-xl border border-slate-700/80 bg-slate-800 shadow-2xl sm:h-[620px]">
       <Canvas shadows camera={{ position: [0, 7.6, 7.4], fov: 40 }}>
-        <color attach="background" args={["#0b1120"]} />
-        <ambientLight intensity={0.55} />
+        <color attach="background" args={["#263347"]} />
+        <hemisphereLight args={["#f8fafc", "#475569", 0.95]} />
+        <ambientLight intensity={0.65} />
         <directionalLight
           position={[6, 12, 8]}
-          intensity={1.35}
+          intensity={1.45}
           color="#fff7ed"
           castShadow
           shadow-mapSize={[1024, 1024]}
         />
-        <directionalLight position={[-6, 8, -6]} intensity={0.45} color="#bfdbfe" />
-        <pointLight position={[0, 6, 0]} intensity={0.4} color="#fef3c7" />
+        <directionalLight position={[-6, 9, -6]} intensity={0.65} color="#dbeafe" />
 
         {/* Walnut wooden frame */}
         <mesh position={[0, -0.14, 0]} receiveShadow>
           <boxGeometry args={[8.7, 0.28, 8.7]} />
-          <meshStandardMaterial color="#3b2314" roughness={0.55} metalness={0.05} />
+          <meshStandardMaterial color="#4a2e1b" roughness={0.5} metalness={0.05} />
         </mesh>
 
         {/* 64 squares */}
@@ -232,32 +242,45 @@ export function ChessBoard3D({
           const isLight = (fileIndex + rankIndex) % 2 === 1;
           const [x, , z] = squareToWorldPosition(square, boardOrientation);
 
-          let color = isLight ? "#ebd9b4" : "#7a4e2d";
+          let color = isLight ? "#efe2c6" : "#8c5c38";
           if (square === checkedKingSquare) {
             color = "#dc2626";
           } else if (square === selectedSquare) {
             color = "#38bdf8";
           } else if (square === lastFrom || square === lastTo) {
-            color = isLight ? "#facc15" : "#ca8a04";
+            color = isLight ? "#fde047" : "#ca8a04";
           }
 
           return (
-            <mesh
-              key={square}
-              position={[x, 0.02, z]}
-              receiveShadow
-              onClick={(e) => {
-                e.stopPropagation();
-                handleSquareClick(square);
-              }}
-            >
-              <boxGeometry args={[0.995, 0.08, 0.995]} />
-              <meshStandardMaterial color={color} roughness={0.45} metalness={0.04} />
-            </mesh>
+            <group key={square} position={[x, 0.02, z]}>
+              <mesh
+                receiveShadow
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleSquareClick(square);
+                }}
+              >
+                <boxGeometry args={[0.995, 0.08, 0.995]} />
+                <meshStandardMaterial color={color} roughness={0.45} metalness={0.04} />
+              </mesh>
+              {legalTargetSet.has(square) && (
+                <mesh
+                  position={[0, 0.045, 0]}
+                  rotation={[-Math.PI / 2, 0, 0]}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleSquareClick(square);
+                  }}
+                >
+                  <circleGeometry args={[0.16, 20]} />
+                  <meshBasicMaterial color="#0ea5e9" transparent opacity={0.85} />
+                </mesh>
+              )}
+            </group>
           );
         })}
 
-        <ContactShadows position={[0, 0.062, 0]} opacity={0.45} scale={9.5} blur={1.6} far={2} />
+        <ContactShadows position={[0, 0.062, 0]} opacity={0.42} scale={9.5} blur={1.6} far={2} />
 
         {/* Staunton GLB Pieces */}
         <Suspense fallback={null}>
@@ -283,7 +306,7 @@ export function ChessBoard3D({
         />
       </Canvas>
 
-      <div className="pointer-events-none absolute right-3 bottom-2.5 left-3 flex justify-between rounded bg-slate-950/75 px-2.5 py-1 text-[11px] text-slate-300">
+      <div className="pointer-events-none absolute right-3 bottom-2.5 left-3 flex justify-between rounded bg-slate-950/75 px-2.5 py-1 text-[11px] text-slate-200">
         <span>Staunton 3D · Kéo để xoay · Cuộn để zoom</span>
         <span>
           {selectedSquare ? `Đang chọn: ${selectedSquare}` : "Click quân rồi click ô để đi"}

@@ -37,6 +37,7 @@ export interface UseChessGameResult {
   openSavedGame: (gameId: string) => Promise<void>;
   setReplayPly: (ply: number | null) => void;
   exportPgn: (gameId: string) => Promise<string | null>;
+  reportError: (message: string) => void;
   clearError: () => void;
 }
 
@@ -204,6 +205,10 @@ export function useChessGame(): UseChessGameResult {
     }
   }, []);
 
+  const reportError = useCallback((message: string) => {
+    setError(message);
+  }, []);
+
   const clearError = useCallback(() => {
     setError(null);
   }, []);
@@ -225,6 +230,7 @@ export function useChessGame(): UseChessGameResult {
     openSavedGame,
     setReplayPly,
     exportPgn,
+    reportError,
     clearError,
   };
 }

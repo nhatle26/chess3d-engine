@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GamePanel } from "@/components/ui/GamePanel";
+import { ToastBanner } from "@/components/ui/ToastBanner";
 import type { EngineInfo, GameConfig, GameStateResponse } from "@/types/game";
 
 const MOCK_ENGINES: EngineInfo[] = [
@@ -51,7 +52,6 @@ describe("GamePanel", () => {
         isLoading={false}
         isSubmitting={false}
         isAiThinking={false}
-        error={null}
         onUpdateConfig={vi.fn()}
         onNewGame={vi.fn()}
       />,
@@ -75,7 +75,6 @@ describe("GamePanel", () => {
         isLoading={false}
         isSubmitting={false}
         isAiThinking={false}
-        error={null}
         onUpdateConfig={vi.fn()}
         onNewGame={vi.fn()}
       />,
@@ -98,7 +97,6 @@ describe("GamePanel", () => {
         isLoading={false}
         isSubmitting={false}
         isAiThinking={false}
-        error={null}
         onUpdateConfig={vi.fn()}
         onNewGame={vi.fn()}
       />,
@@ -109,31 +107,30 @@ describe("GamePanel", () => {
     expect(banner.textContent).toContain("1/2-1/2");
   });
 
-  it("shows invalid move error alert and allows dismissing", () => {
-    const onClearError = vi.fn();
+  it("locks settings when game is ongoing and at least one move was played", () => {
     render(
       <GamePanel
-        game={makeGameState()}
+        game={makeGameState({
+          status: "ongoing",
+          moves: [{ uci: "e2e4", san: "e4" }],
+        })}
         engines={MOCK_ENGINES}
         config={DEFAULT_CONFIG}
         isLoading={false}
         isSubmitting={false}
         isAiThinking={false}
-        error="Illegal move 'e2e5' for current position."
         onUpdateConfig={vi.fn()}
         onNewGame={vi.fn()}
-        onClearError={onClearError}
       />,
     );
 
-    const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain("Nước đi e2 → e5 không đúng luật");
-
-    fireEvent.click(screen.getByRole("button", { name: "Đóng thông báo lỗi" }));
-    expect(onClearError).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Đang khóa trong ván")).toBeDefined();
+    expect((screen.getByLabelText("Engine AI") as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Độ khó (Elo)") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "2 người" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("renders Elo slider for Stockfish and depth slider for Minimax", () => {
+  it("renders Elo slider for Stockfish and depth slider for Minimax when unlocked", () => {
     const onUpdateConfig = vi.fn();
     const { rerender } = render(
       <GamePanel
@@ -143,13 +140,13 @@ describe("GamePanel", () => {
         isLoading={false}
         isSubmitting={false}
         isAiThinking={false}
-        error={null}
         onUpdateConfig={onUpdateConfig}
         onNewGame={vi.fn()}
       />,
     );
 
-    expect(screen.getByLabelText("Độ khó (Elo)")).toBeDefined();
+    const eloSlider = screen.getByLabelText("Độ khó (Elo)") as HTMLInputElement;
+    expect(eloSlider.disabled).toBe(false);
 
     rerender(
       <GamePanel
@@ -159,12 +156,27 @@ describe("GamePanel", () => {
         isLoading={false}
         isSubmitting={false}
         isAiThinking={false}
-        error={null}
         onUpdateConfig={onUpdateConfig}
         onNewGame={vi.fn()}
       />,
     );
 
     expect(screen.getByLabelText("Độ sâu Minimax")).toBeDefined();
+  });
+
+  it("ToastBanner formats illegal move message and dismisses cleanly", () => {
+    const onDismiss = vi.fn();
+    render(
+      <ToastBanner
+        message="Illegal move 'e2e5' for current position."
+        onDismiss={onDismiss}
+      />,
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Nước đi e2 → e5 không đúng luật");
+
+    fireEvent.click(screen.getByRole("button", { name: "Đóng thông báo" }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

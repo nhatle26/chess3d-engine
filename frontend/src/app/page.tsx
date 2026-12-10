@@ -6,6 +6,7 @@ import { ChessBoard2D } from "@/components/board/ChessBoard2D";
 import { AuthBar } from "@/components/ui/AuthBar";
 import { GameHistoryPanel } from "@/components/ui/GameHistoryPanel";
 import { GamePanel } from "@/components/ui/GamePanel";
+import { ToastBanner } from "@/components/ui/ToastBanner";
 import { useAuth } from "@/hooks/useAuth";
 import { useChessGame } from "@/hooks/useChessGame";
 
@@ -14,7 +15,7 @@ const ChessBoard3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[480px] w-full max-w-[560px] items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-sm text-slate-400 sm:h-[540px]">
+      <div className="flex h-[520px] w-full max-w-[640px] items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-sm text-slate-400 sm:h-[620px]">
         Đang tải bàn cờ 3D...
       </div>
     ),
@@ -43,6 +44,7 @@ export default function HomePage() {
     openSavedGame,
     setReplayPly,
     exportPgn,
+    reportError,
     clearError,
   } = useChessGame();
 
@@ -70,13 +72,16 @@ export default function HomePage() {
     (game.mode === "pve" && game.turn !== game.player_color);
 
   const boardOrientation = game?.mode === "pve" ? game.player_color : "white";
+  const activeLegalMoves = replayPly === null ? (game?.legal_moves ?? []) : [];
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 py-8">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+    <main className="mx-auto flex min-h-screen w-full max-w-[1440px] flex-col px-4 py-5 sm:px-6 lg:px-8">
+      <ToastBanner message={error} onDismiss={clearError} />
+
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-50">Chess AI</h1>
-          <p className="text-sm text-slate-400">
+          <p className="text-xs text-slate-400 sm:text-sm">
             Bàn cờ 2D / 3D — đấu máy, lưu ván PostgreSQL &amp; xuất PGN
           </p>
         </div>
@@ -126,32 +131,40 @@ export default function HomePage() {
         </div>
       </header>
 
-      <section className="flex flex-col items-center gap-6 lg:flex-row lg:items-start lg:justify-center">
-        {viewMode === "3d" ? (
-          <ChessBoard3D
-            fen={displayedFen}
-            turn={game?.turn ?? "white"}
-            boardOrientation={boardOrientation}
-            isCheck={replayPly === null && (game?.is_check ?? false)}
-            lastMove={displayedLastMove}
-            disabled={isBoardDisabled}
-            onMove={(uciMove) => {
-              void submitMove(uciMove);
-            }}
-          />
-        ) : (
-          <ChessBoard2D
-            fen={displayedFen}
-            turn={game?.turn ?? "white"}
-            boardOrientation={boardOrientation}
-            isCheck={replayPly === null && (game?.is_check ?? false)}
-            lastMove={displayedLastMove}
-            disabled={isBoardDisabled}
-            onMove={(uciMove) => {
-              void submitMove(uciMove);
-            }}
-          />
-        )}
+      <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(440px,640px)_340px] xl:grid-cols-[minmax(520px,640px)_340px_1fr]">
+        <div className="flex justify-center">
+          {viewMode === "3d" ? (
+            <ChessBoard3D
+              fen={displayedFen}
+              turn={game?.turn ?? "white"}
+              boardOrientation={boardOrientation}
+              isCheck={replayPly === null && (game?.is_check ?? false)}
+              lastMove={displayedLastMove}
+              legalMoves={activeLegalMoves}
+              disabled={isBoardDisabled}
+              onMove={(uciMove) => {
+                void submitMove(uciMove);
+              }}
+            />
+          ) : (
+            <ChessBoard2D
+              fen={displayedFen}
+              turn={game?.turn ?? "white"}
+              boardOrientation={boardOrientation}
+              isCheck={replayPly === null && (game?.is_check ?? false)}
+              lastMove={displayedLastMove}
+              legalMoves={activeLegalMoves}
+              disabled={isBoardDisabled}
+              onMove={(uciMove) => {
+                void submitMove(uciMove);
+              }}
+              onIllegalMove={(uciMove) => {
+                reportError(`Illegal move '${uciMove}' for current position.`);
+              }}
+            />
+          )}
+        </div>
+
         <GamePanel
           game={game}
           engines={engines}
@@ -159,25 +172,25 @@ export default function HomePage() {
           isLoading={isLoading}
           isSubmitting={isSubmitting}
           isAiThinking={isAiThinking}
-          error={error}
           onUpdateConfig={updateConfig}
           onNewGame={(override) => {
             void startNewGame(override);
           }}
-          onClearError={clearError}
         />
-      </section>
 
-      <GameHistoryPanel
-        currentGame={game}
-        savedGames={savedGames}
-        replayPly={replayPly}
-        onSelectGame={(gameId) => {
-          void openSavedGame(gameId);
-        }}
-        onChangeReplayPly={setReplayPly}
-        onExportPgn={exportPgn}
-      />
+        <div className="lg:col-span-2 xl:col-span-1">
+          <GameHistoryPanel
+            currentGame={game}
+            savedGames={savedGames}
+            replayPly={replayPly}
+            onSelectGame={(gameId) => {
+              void openSavedGame(gameId);
+            }}
+            onChangeReplayPly={setReplayPly}
+            onExportPgn={exportPgn}
+          />
+        </div>
+      </section>
     </main>
   );
 }

@@ -43,7 +43,7 @@ export function GameHistoryPanel({
   };
 
   return (
-    <section className="mt-6 grid gap-6 lg:grid-cols-2">
+    <section className="flex w-full flex-col gap-4">
       <div className="rounded-xl border border-slate-800 bg-slate-900/90 p-4 shadow-xl">
         <div className="mb-3 flex items-center justify-between">
           <div>
@@ -119,7 +119,7 @@ export function GameHistoryPanel({
 
       <div className="rounded-xl border border-slate-800 bg-slate-900/90 p-4 shadow-xl">
         <h3 className="mb-3 text-sm font-semibold text-slate-100">Ván đấu đã lưu</h3>
-        <div className="max-h-44 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/60">
+        <div className="max-h-72 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/60">
           {savedGames.length === 0 ? (
             <p className="py-6 text-center text-xs text-slate-500">Chưa có ván nào được lưu.</p>
           ) : (

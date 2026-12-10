@@ -17,10 +17,8 @@ export interface GamePanelProps {
   isLoading: boolean;
   isSubmitting: boolean;
   isAiThinking: boolean;
-  error: string | null;
   onUpdateConfig: (patch: Partial<GameConfig>) => void;
   onNewGame: (overrideConfig?: GameConfig) => void;
-  onClearError?: () => void;
 }
 
 interface MovePair {
@@ -73,20 +71,6 @@ function getGameOutcomeSummary(game: GameStateResponse): {
   };
 }
 
-function formatErrorMessage(error: string): string {
-  const illegalMatch = error.match(/Illegal move '([a-h][1-8])([a-h][1-8])[qrbn]?'/i);
-  if (illegalMatch) {
-    return `Nước đi ${illegalMatch[1]} → ${illegalMatch[2]} không đúng luật ở thế cờ hiện tại (kiểm tra hướng đi của quân hoặc vua đang bị chiếu).`;
-  }
-  if (error.includes("Malformed UCI move")) {
-    return "Định dạng nước đi không hợp lệ.";
-  }
-  if (error.includes("already finished")) {
-    return "Ván đấu đã kết thúc. Hãy bấm Ván mới để chơi tiếp.";
-  }
-  return error;
-}
-
 export function GamePanel({
   game,
   engines,
@@ -94,14 +78,13 @@ export function GamePanel({
   isLoading,
   isSubmitting,
   isAiThinking,
-  error,
   onUpdateConfig,
   onNewGame,
-  onClearError,
 }: GamePanelProps) {
   const movePairs = game ? pairMoves(game.moves) : [];
   const outcome = game ? getGameOutcomeSummary(game) : null;
   const showCheckWarning = game !== null && game.status === "ongoing" && game.is_check;
+  const isSettingsLocked = game !== null && game.status === "ongoing" && game.moves.length > 0;
   const selectedEngine = engines.find((item) => item.id === config.engine);
   const eloMin = selectedEngine?.elo_min ?? 1320;
   const eloMax = selectedEngine?.elo_max ?? 3190;
@@ -114,14 +97,20 @@ export function GamePanel({
         ? STATUS_LABELS[game.status]
         : "";
 
+  const activeSummary = game
+    ? game.mode === "pve"
+      ? `${game.engine === "stockfish" ? `Stockfish 17 (Elo ${game.elo ?? 1500})` : "Minimax"} · Cầm ${game.player_color === "white" ? "Trắng" : "Đen"}`
+      : "2 người cùng máy"
+    : "";
+
   return (
-    <aside className="flex w-full flex-col gap-4 rounded-xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl lg:w-88">
+    <aside className="flex w-full flex-col gap-4 rounded-xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl">
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div>
-          <h2 className="text-lg font-semibold text-slate-100">Thiết lập ván đấu</h2>
-          <p className="text-xs text-slate-400">
-            {config.mode === "pve" ? "Đấu với máy" : "2 người cùng máy"}
-          </p>
+          <h2 className="text-base font-semibold text-slate-100">Điều khiển ván đấu</h2>
+          {activeSummary && (
+            <p className="mt-0.5 text-xs text-sky-300/90">{activeSummary}</p>
+          )}
         </div>
         <button
           type="button"
@@ -134,13 +123,23 @@ export function GamePanel({
       </div>
 
       <div className="flex flex-col gap-3 rounded-lg border border-slate-800/80 bg-slate-950/60 p-3 text-sm">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-medium text-slate-300">Cài đặt ván</span>
+          {isSettingsLocked && (
+            <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-300">
+              Đang khóa trong ván
+            </span>
+          )}
+        </div>
+
         <div className="grid grid-cols-2 gap-2">
           {(["pve", "pvp"] as const).map((modeOption: GameMode) => (
             <button
               key={modeOption}
               type="button"
+              disabled={isSettingsLocked}
               onClick={() => onUpdateConfig({ mode: modeOption })}
-              className={`cursor-pointer rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
+              className={`cursor-pointer rounded-md px-2.5 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
                 config.mode === modeOption
                   ? "bg-sky-600 text-white"
                   : "bg-slate-800 text-slate-300 hover:bg-slate-700"
@@ -159,9 +158,10 @@ export function GamePanel({
               </label>
               <select
                 id="engine-select"
+                disabled={isSettingsLocked}
                 value={config.engine}
                 onChange={(e) => onUpdateConfig({ engine: e.target.value })}
-                className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100"
+                className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {engines.length === 0 ? (
                   <option value={config.engine}>{config.engine}</option>
@@ -180,8 +180,9 @@ export function GamePanel({
                 <button
                   key={color}
                   type="button"
+                  disabled={isSettingsLocked}
                   onClick={() => onUpdateConfig({ playerColor: color })}
-                  className={`cursor-pointer rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
+                  className={`cursor-pointer rounded-md px-2.5 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
                     config.playerColor === color
                       ? "bg-slate-200 text-slate-900"
                       : "bg-slate-800 text-slate-300 hover:bg-slate-700"
@@ -201,12 +202,13 @@ export function GamePanel({
                 <input
                   id="elo-slider"
                   type="range"
+                  disabled={isSettingsLocked}
                   min={eloMin}
                   max={eloMax}
                   step={50}
                   value={config.elo}
                   onChange={(e) => onUpdateConfig({ elo: Number(e.target.value) })}
-                  className="accent-sky-500"
+                  className="accent-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
                 />
               </div>
             ) : (
@@ -218,18 +220,21 @@ export function GamePanel({
                 <input
                   id="depth-slider"
                   type="range"
+                  disabled={isSettingsLocked}
                   min={1}
                   max={4}
                   step={1}
                   value={config.depth}
                   onChange={(e) => onUpdateConfig({ depth: Number(e.target.value) })}
-                  className="accent-sky-500"
+                  className="accent-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
                 />
               </div>
             )}
 
             <p className="text-[11px] text-slate-500">
-              Đổi cài đặt xong bấm <strong className="text-slate-300">Ván mới</strong> để áp dụng.
+              {isSettingsLocked
+                ? "Kết thúc ván hoặc bấm Ván mới để đổi cài đặt."
+                : "Đổi cài đặt xong bấm Ván mới để áp dụng."}
             </p>
           </>
         )}
@@ -278,33 +283,11 @@ export function GamePanel({
         </div>
       )}
 
-      {error && (
-        <div
-          role="alert"
-          className="flex items-start justify-between gap-2 rounded-lg border border-rose-500/50 bg-rose-950/60 px-3 py-2.5 text-sm text-rose-200"
-        >
-          <div>
-            <p className="font-semibold text-rose-100">Thông báo lỗi</p>
-            <p className="mt-0.5 text-xs text-rose-200/90">{formatErrorMessage(error)}</p>
-          </div>
-          {onClearError && (
-            <button
-              type="button"
-              onClick={onClearError}
-              aria-label="Đóng thông báo lỗi"
-              className="cursor-pointer rounded px-1.5 py-0.5 text-xs text-rose-200 hover:bg-rose-900/60"
-            >
-              ✕
-            </button>
-          )}
-        </div>
-      )}
-
       <div className="flex flex-1 flex-col">
         <h3 className="mb-2 text-xs font-semibold tracking-wider text-slate-400 uppercase">
           Lịch sử nước đi
         </h3>
-        <div className="max-h-72 min-h-36 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/60 p-2">
+        <div className="max-h-64 min-h-32 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/60 p-2">
           {movePairs.length === 0 ? (
             <p className="py-6 text-center text-sm text-slate-500">Chưa có nước đi nào.</p>
           ) : (

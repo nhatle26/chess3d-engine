@@ -1,7 +1,7 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import { Chessboard, type PieceDropHandlerArgs } from "react-chessboard";
+import { type CSSProperties, useState } from "react";
+import { Chessboard, type PieceDropHandlerArgs, type SquareHandlerArgs } from "react-chessboard";
 import type { TurnColor } from "@/types/game";
 
 export interface ChessBoard2DProps {
@@ -10,8 +10,10 @@ export interface ChessBoard2DProps {
   boardOrientation?: TurnColor;
   isCheck?: boolean;
   lastMove?: string | null;
+  legalMoves?: string[];
   disabled?: boolean;
   onMove: (uciMove: string) => void;
+  onIllegalMove?: (uciMove: string) => void;
 }
 
 export function buildUciMove(
@@ -56,11 +58,23 @@ export function findKingSquare(fen: string, turn: TurnColor): string | null {
   return null;
 }
 
+export function getLegalTargetsFromSquare(legalMoves: string[], sourceSquare: string): string[] {
+  const targets = new Set<string>();
+  for (const move of legalMoves) {
+    if (move.startsWith(sourceSquare) && move.length >= 4) {
+      targets.add(move.slice(2, 4));
+    }
+  }
+  return Array.from(targets);
+}
+
 export function buildSquareStyles(
   fen: string,
   turn: TurnColor,
   isCheck: boolean,
   lastMove: string | null,
+  selectedSquare: string | null = null,
+  legalTargets: string[] = [],
 ): Record<string, CSSProperties> {
   const styles: Record<string, CSSProperties> = {};
 
@@ -72,6 +86,19 @@ export function buildSquareStyles(
     };
     styles[fromSquare] = lastMoveHighlight;
     styles[toSquare] = lastMoveHighlight;
+  }
+
+  if (selectedSquare) {
+    styles[selectedSquare] = {
+      backgroundColor: "rgba(56, 189, 248, 0.45)",
+    };
+    for (const target of legalTargets) {
+      styles[target] = {
+        ...styles[target],
+        background:
+          "radial-gradient(circle, rgba(14, 165, 233, 0.65) 22%, transparent 25%)",
+      };
+    }
   }
 
   if (isCheck) {
@@ -93,22 +120,71 @@ export function ChessBoard2D({
   boardOrientation = "white",
   isCheck = false,
   lastMove = null,
+  legalMoves = [],
   disabled = false,
   onMove,
+  onIllegalMove,
 }: ChessBoard2DProps) {
+  const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
+
+  const findMatchingMove = (from: string, to: string): string | null => {
+    const exact = legalMoves.find((m) => m === `${from}${to}` || m === `${from}${to}q`);
+    if (exact) {
+      return exact;
+    }
+    return legalMoves.find((m) => m.startsWith(`${from}${to}`)) ?? null;
+  };
+
   const handlePieceDrop = ({ piece, sourceSquare, targetSquare }: PieceDropHandlerArgs): boolean => {
+    setSelectedSquare(null);
     if (disabled || !targetSquare || sourceSquare === targetSquare) {
       return false;
     }
+
     const uciMove = buildUciMove(piece.pieceType, sourceSquare, targetSquare);
+    if (legalMoves.length > 0 && !legalMoves.includes(uciMove)) {
+      onIllegalMove?.(uciMove);
+      return false;
+    }
+
     onMove(uciMove);
     return true;
   };
 
-  const squareStyles = buildSquareStyles(fen, turn, isCheck, lastMove);
+  const handleSquareClick = ({ square }: SquareHandlerArgs): void => {
+    if (disabled) {
+      return;
+    }
+
+    if (selectedSquare) {
+      if (selectedSquare === square) {
+        setSelectedSquare(null);
+        return;
+      }
+      const matched = findMatchingMove(selectedSquare, square);
+      if (matched) {
+        setSelectedSquare(null);
+        onMove(matched);
+        return;
+      }
+    }
+
+    const hasMovesFromSquare = legalMoves.some((m) => m.startsWith(square));
+    setSelectedSquare(hasMovesFromSquare ? square : null);
+  };
+
+  const legalTargets = selectedSquare ? getLegalTargetsFromSquare(legalMoves, selectedSquare) : [];
+  const squareStyles = buildSquareStyles(
+    fen,
+    turn,
+    isCheck,
+    lastMove,
+    selectedSquare,
+    legalTargets,
+  );
 
   return (
-    <div className="w-full max-w-[560px] overflow-hidden rounded-xl border border-slate-700/80 shadow-2xl">
+    <div className="w-full max-w-[640px] overflow-hidden rounded-xl border border-slate-700/80 shadow-2xl">
       <Chessboard
         options={{
           id: "chess-ai-2d-board",
@@ -121,6 +197,7 @@ export function ChessBoard2D({
           darkSquareStyle: { backgroundColor: "#4b7399" },
           lightSquareStyle: { backgroundColor: "#eae9d2" },
           onPieceDrop: handlePieceDrop,
+          onSquareClick: handleSquareClick,
         }}
       />
     </div>
