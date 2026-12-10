@@ -81,7 +81,7 @@ export function SegmentedControl<T extends string>({
             className={`flex-1 cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed ${
               active
                 ? "bg-slate-900 text-white shadow-sm disabled:bg-slate-700 disabled:text-slate-200 dark:bg-slate-200 dark:text-slate-900 dark:disabled:bg-slate-400 dark:disabled:text-slate-900"
-                : "text-slate-700 hover:text-slate-950 disabled:text-slate-400 dark:text-slate-300 dark:hover:text-white dark:disabled:text-slate-500"
+                : "font-medium text-slate-600 hover:text-slate-950 disabled:text-slate-400 dark:text-slate-300 dark:hover:text-white dark:disabled:text-slate-500"
             }`}
           >
             {opt.label}

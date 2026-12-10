@@ -113,46 +113,61 @@ export function GameHistoryPanel({
           <div className="flex items-center justify-center gap-1.5">
             <Button
               size="sm"
+              className="flex h-9 w-9 items-center justify-center rounded-md border-0 bg-slate-100 p-0 text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               aria-label="Về nước đầu tiên"
               title="Về nước đầu tiên (Home)"
               disabled={!currentGame || totalMoves === 0 || activePly === 0}
               onClick={() => onChangeReplayPly(0)}
             >
-              ⏮
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polygon points="19 20 9 12 19 4 19 20" />
+                <line x1="5" y1="19" x2="5" y2="5" />
+              </svg>
             </Button>
             <Button
               size="sm"
+              className="flex h-9 w-9 items-center justify-center rounded-md border-0 bg-slate-100 p-0 text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               aria-label="Lùi một nước"
               title="Lùi một nước (←)"
               disabled={!currentGame || totalMoves === 0 || activePly <= 0}
               onClick={() => onChangeReplayPly(Math.max(0, activePly - 1))}
             >
-              ◀
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
             </Button>
             <Button
               size="sm"
+              className="flex h-9 w-9 items-center justify-center rounded-md border-0 bg-slate-100 p-0 text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               aria-label="Tiến một nước"
               title="Tiến một nước (→)"
               disabled={!currentGame || totalMoves === 0 || activePly >= totalMoves}
               onClick={() => onChangeReplayPly(Math.min(totalMoves, activePly + 1))}
             >
-              ▶
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
             </Button>
             <Button
               size="sm"
+              className="flex h-9 w-9 items-center justify-center rounded-md border-0 bg-slate-100 p-0 text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               aria-label="Tới nước cuối cùng"
               title="Tới nước cuối cùng (End)"
               disabled={!currentGame || totalMoves === 0 || activePly === totalMoves}
               onClick={() => onChangeReplayPly(totalMoves)}
             >
-              ⏭
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polygon points="5 4 15 12 5 20 5 4" />
+                <line x1="19" y1="5" x2="19" y2="19" />
+              </svg>
             </Button>
           </div>
 
           <div className="grid grid-cols-3 gap-1.5">
             <Button
+              variant="ghost"
               size="sm"
-              className="h-9 rounded-md bg-slate-100 px-3 py-1.5 text-xs hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
+              className="h-9 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
               disabled={!currentGame}
               onClick={() => {
                 void handleTogglePgn();
@@ -161,8 +176,9 @@ export function GameHistoryPanel({
               {showPgn ? "Ẩn PGN" : "Xem PGN"}
             </Button>
             <Button
+              variant="ghost"
               size="sm"
-              className="h-9 rounded-md bg-slate-100 px-3 py-1.5 text-xs hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
+              className="h-9 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
               disabled={!currentGame}
               onClick={() => {
                 void handleCopyPgn();
@@ -171,8 +187,9 @@ export function GameHistoryPanel({
               Sao chép
             </Button>
             <Button
+              variant="ghost"
               size="sm"
-              className="h-9 rounded-md bg-slate-100 px-3 py-1.5 text-xs hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
+              className="h-9 rounded-md bg-slate-800 px-3 py-1.5 text-xs text-white hover:bg-slate-900 dark:bg-slate-200 dark:text-slate-900 dark:hover:bg-white"
               disabled={!currentGame}
               aria-label="Tải tệp PGN"
               title="Tải tệp PGN"
