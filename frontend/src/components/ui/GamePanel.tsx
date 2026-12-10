@@ -81,7 +81,7 @@ export function GamePanel({
   onUpdateConfig,
   onNewGame,
 }: GamePanelProps) {
-  const movePairs = game ? pairMoves(game.moves) : [];
+  const movePairs = game ? [...pairMoves(game.moves)].reverse() : [];
   const outcome = game ? getGameOutcomeSummary(game) : null;
   const showCheckWarning = game !== null && game.status === "ongoing" && game.is_check;
   const isSettingsLocked = game !== null && game.status === "ongoing" && game.moves.length > 0;

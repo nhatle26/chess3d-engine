@@ -179,4 +179,30 @@ describe("GamePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Đóng thông báo" }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
+
+  it("renders newest move pairs at the top of move history", () => {
+    render(
+      <GamePanel
+        game={makeGameState({
+          moves: [
+            { uci: "e2e4", san: "e4" },
+            { uci: "e7e5", san: "e5" },
+            { uci: "g1f3", san: "Nf3" },
+          ],
+        })}
+        engines={MOCK_ENGINES}
+        config={DEFAULT_CONFIG}
+        isLoading={false}
+        isSubmitting={false}
+        isAiThinking={false}
+        onUpdateConfig={vi.fn()}
+        onNewGame={vi.fn()}
+      />,
+    );
+
+    const rows = screen.getAllByRole("row");
+    expect(rows[0].textContent).toContain("2.");
+    expect(rows[0].textContent).toContain("Nf3");
+    expect(rows[1].textContent).toContain("1.");
+  });
 });
