@@ -27,8 +27,12 @@ export function GameHistoryPanel({
 }: GameHistoryPanelProps) {
   const [pgnText, setPgnText] = useState<string | null>(null);
   const [showPgn, setShowPgn] = useState<boolean>(false);
+  const [hiddenGameIds, setHiddenGameIds] = useState<string[]>([]);
   const totalMoves = currentGame?.moves.length ?? 0;
   const activePly = replayPly ?? totalMoves;
+  const visibleSavedGames = savedGames.filter(
+    (item) => item.move_count > 0 && !hiddenGameIds.includes(item.game_id),
+  );
 
   const loadPgn = async (): Promise<string | null> => {
     if (!currentGame) {
@@ -191,9 +195,9 @@ export function GameHistoryPanel({
               Sao chép
             </Button>
             <Button
-              variant="primary"
+              variant="ghost"
               size="sm"
-              className="h-9 px-3 py-1.5 text-xs"
+              className="h-9 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
               disabled={!currentGame}
               aria-label="Tải tệp PGN"
               title="Tải tệp PGN"
@@ -218,22 +222,24 @@ export function GameHistoryPanel({
           Ván đấu đã lưu
         </h3>
         <div className="max-h-[340px] overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950/60">
-          {savedGames.length === 0 ? (
-            <p className="py-6 text-center text-xs text-slate-500">Chưa có ván nào được lưu.</p>
+          {visibleSavedGames.length === 0 ? (
+            <p className="py-6 text-center text-xs text-slate-500">
+              Chưa có ván nào có nước đi được lưu.
+            </p>
           ) : (
             <ul className="divide-y divide-slate-200/80 text-xs dark:divide-slate-800/80">
-              {savedGames.map((item) => {
+              {visibleSavedGames.map((item) => {
                 const isSelected = currentGame?.game_id === item.game_id;
                 const resultInfo = formatSavedGameResult(item);
                 const dateLabel = formatDateTimeVi(item.created_at);
                 const colorLabel = item.player_color === "white" ? "Trắng" : "Đen";
 
                 return (
-                  <li key={item.game_id}>
+                  <li key={item.game_id} className="group relative flex items-center">
                     <button
                       type="button"
                       onClick={() => onSelectGame(item.game_id)}
-                      className={`flex w-full cursor-pointer flex-col gap-1 px-3 py-2.5 text-left transition hover:bg-slate-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:hover:bg-slate-800/70 ${
+                      className={`flex w-full cursor-pointer flex-col gap-1 py-2.5 pr-9 pl-3 text-left transition hover:bg-slate-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:hover:bg-slate-800/70 ${
                         isSelected
                           ? "bg-sky-50 text-sky-900 dark:bg-slate-800/90 dark:text-sky-200"
                           : "text-slate-700 dark:text-slate-300"
@@ -254,6 +260,21 @@ export function GameHistoryPanel({
                         </span>
                         {dateLabel && <span>{dateLabel}</span>}
                       </div>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Ẩn ván khỏi danh sách"
+                      title="Ẩn ván khỏi danh sách"
+                      onClick={() => setHiddenGameIds((prev) => [...prev, item.game_id])}
+                      className="absolute right-2 cursor-pointer rounded p-1 text-slate-400 opacity-0 transition group-hover:opacity-100 hover:bg-slate-200 hover:text-rose-600 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:hover:bg-slate-700 dark:hover:text-rose-400"
+                    >
+                      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6l-1 14H6L5 6" />
+                        <path d="M10 11v6" />
+                        <path d="M14 11v6" />
+                        <path d="M9 6V4h6v2" />
+                      </svg>
                     </button>
                   </li>
                 );

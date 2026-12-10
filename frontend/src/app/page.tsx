@@ -201,26 +201,28 @@ export default function HomePage() {
           </Badge>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={toggleTheme}
-            aria-label={theme === "dark" ? "Chuyển sang nền sáng" : "Chuyển sang nền tối"}
-            title={theme === "dark" ? "Chuyển sang nền sáng" : "Chuyển sang nền tối"}
-          >
-            {theme === "dark" ? "☀" : "☾"}
-          </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2.5 border-r border-slate-300 pr-3 dark:border-slate-700/60">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Chuyển sang nền sáng" : "Chuyển sang nền tối"}
+              title={theme === "dark" ? "Chuyển sang nền sáng" : "Chuyển sang nền tối"}
+            >
+              {theme === "dark" ? "☀" : "☾"}
+            </Button>
 
-          <SegmentedControl<"2d" | "3d">
-            ariaLabel="Chế độ hiển thị bàn cờ"
-            value={viewMode}
-            onChange={setViewMode}
-            options={[
-              { value: "2d", label: "2D" },
-              { value: "3d", label: "3D" },
-            ]}
-          />
+            <SegmentedControl<"2d" | "3d">
+              ariaLabel="Chế độ hiển thị bàn cờ"
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                { value: "2d", label: "2D" },
+                { value: "3d", label: "3D" },
+              ]}
+            />
+          </div>
 
           <AuthBar
             user={user}

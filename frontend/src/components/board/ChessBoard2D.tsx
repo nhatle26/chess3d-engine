@@ -210,6 +210,8 @@ export function ChessBoard2D({
           squareStyles,
           darkSquareStyle: { backgroundColor: "#769656" },
           lightSquareStyle: { backgroundColor: "#eeeed2" },
+          darkSquareNotationStyle: { color: "#f8f6e8", fontWeight: 600 },
+          lightSquareNotationStyle: { color: "#4b5e36", fontWeight: 600 },
           onPieceDrop: handlePieceDrop,
           onSquareClick: handleSquareClick,
         }}

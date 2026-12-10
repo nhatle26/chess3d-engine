@@ -264,7 +264,7 @@ export function GamePanel({
                     <option value="3" />
                     <option value="4" />
                   </datalist>
-                  <div className="mt-1.5 flex justify-between font-mono text-xs font-medium text-slate-400">
+                  <div className="mt-1.5 flex justify-between px-2 font-mono text-xs font-medium text-slate-400">
                     {[1, 2, 3, 4].map((step) => (
                       <span
                         key={step}
