@@ -249,17 +249,33 @@ export function GamePanel({
                   <input
                     id="depth-slider"
                     type="range"
+                    list="minimax-depth-ticks"
                     disabled={isSettingsLocked}
                     min={1}
                     max={4}
                     step={1}
                     value={config.depth}
                     onChange={(e) => onUpdateConfig({ depth: Number(e.target.value) })}
-                    className="accent-sky-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="w-full cursor-pointer accent-sky-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-60"
                   />
-                  <div className="flex justify-between font-mono text-[10px] text-slate-400">
-                    <span>1</span>
-                    <span>4</span>
+                  <datalist id="minimax-depth-ticks">
+                    <option value="1" />
+                    <option value="2" />
+                    <option value="3" />
+                    <option value="4" />
+                  </datalist>
+                  <div className="mt-1.5 flex justify-between font-mono text-xs font-medium text-slate-400">
+                    {[1, 2, 3, 4].map((step) => (
+                      <span
+                        key={step}
+                        className={`flex flex-col items-center gap-0.5 ${
+                          config.depth === step ? "text-sky-600 dark:text-sky-400" : ""
+                        }`}
+                      >
+                        <span aria-hidden="true" className="h-1.5 w-px bg-slate-300 dark:bg-slate-600" />
+                        <span>{step}</span>
+                      </span>
+                    ))}
                   </div>
                 </div>
               )}

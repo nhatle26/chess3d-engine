@@ -11,7 +11,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-sky-600 text-white hover:bg-sky-500 disabled:bg-sky-800/60 disabled:text-slate-200/80",
+    "bg-sky-600 text-white shadow-sm transition-colors hover:bg-sky-700 disabled:bg-sky-800/60 disabled:text-slate-200/80",
   secondary:
     "border border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200 disabled:bg-slate-200/70 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 dark:disabled:bg-slate-800/50 dark:disabled:text-slate-400",
   ghost:
@@ -114,7 +114,8 @@ const BADGE_CLASSES: Record<BadgeTone, string> = {
   neutral: "bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200",
   sky: "bg-sky-100 text-sky-900 dark:bg-sky-900/50 dark:text-sky-200",
   success: "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-200",
-  warning: "bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200",
+  warning:
+    "border border-amber-200 bg-amber-100/80 font-semibold text-amber-950 dark:border-amber-700/60 dark:bg-amber-900/50 dark:text-amber-100",
   error: "bg-rose-100 text-rose-900 dark:bg-rose-900/50 dark:text-rose-200",
 };
 

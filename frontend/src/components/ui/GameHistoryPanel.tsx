@@ -112,8 +112,9 @@ export function GameHistoryPanel({
         <div className="mt-3 flex flex-col gap-2">
           <div className="flex items-center justify-center gap-1.5">
             <Button
+              variant="ghost"
               size="sm"
-              className="flex h-9 w-9 items-center justify-center rounded-md border-0 bg-slate-100 p-0 text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="flex h-9 w-9 items-center justify-center rounded-md bg-slate-100 p-0 text-slate-600 transition hover:bg-slate-200 active:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               aria-label="Về nước đầu tiên"
               title="Về nước đầu tiên (Home)"
               disabled={!currentGame || totalMoves === 0 || activePly === 0}
@@ -125,8 +126,9 @@ export function GameHistoryPanel({
               </svg>
             </Button>
             <Button
+              variant="ghost"
               size="sm"
-              className="flex h-9 w-9 items-center justify-center rounded-md border-0 bg-slate-100 p-0 text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="flex h-9 w-9 items-center justify-center rounded-md bg-slate-100 p-0 text-slate-600 transition hover:bg-slate-200 active:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               aria-label="Lùi một nước"
               title="Lùi một nước (←)"
               disabled={!currentGame || totalMoves === 0 || activePly <= 0}
@@ -137,8 +139,9 @@ export function GameHistoryPanel({
               </svg>
             </Button>
             <Button
+              variant="ghost"
               size="sm"
-              className="flex h-9 w-9 items-center justify-center rounded-md border-0 bg-slate-100 p-0 text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="flex h-9 w-9 items-center justify-center rounded-md bg-slate-100 p-0 text-slate-600 transition hover:bg-slate-200 active:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               aria-label="Tiến một nước"
               title="Tiến một nước (→)"
               disabled={!currentGame || totalMoves === 0 || activePly >= totalMoves}
@@ -149,8 +152,9 @@ export function GameHistoryPanel({
               </svg>
             </Button>
             <Button
+              variant="ghost"
               size="sm"
-              className="flex h-9 w-9 items-center justify-center rounded-md border-0 bg-slate-100 p-0 text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="flex h-9 w-9 items-center justify-center rounded-md bg-slate-100 p-0 text-slate-600 transition hover:bg-slate-200 active:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               aria-label="Tới nước cuối cùng"
               title="Tới nước cuối cùng (End)"
               disabled={!currentGame || totalMoves === 0 || activePly === totalMoves}
@@ -187,9 +191,9 @@ export function GameHistoryPanel({
               Sao chép
             </Button>
             <Button
-              variant="ghost"
+              variant="primary"
               size="sm"
-              className="h-9 rounded-md bg-slate-800 px-3 py-1.5 text-xs text-white hover:bg-slate-900 dark:bg-slate-200 dark:text-slate-900 dark:hover:bg-white"
+              className="h-9 px-3 py-1.5 text-xs"
               disabled={!currentGame}
               aria-label="Tải tệp PGN"
               title="Tải tệp PGN"
