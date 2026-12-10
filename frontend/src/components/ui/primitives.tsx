@@ -80,8 +80,8 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(opt.value)}
             className={`flex-1 cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed ${
               active
-                ? "bg-slate-900 text-white shadow-sm disabled:bg-slate-700 disabled:text-slate-200 dark:bg-slate-200 dark:text-slate-900 dark:disabled:bg-slate-400 dark:disabled:text-slate-900"
-                : "font-medium text-slate-600 hover:text-slate-950 disabled:text-slate-400 dark:text-slate-300 dark:hover:text-white dark:disabled:text-slate-500"
+                ? "bg-blue-600 text-white shadow-sm disabled:bg-blue-600/60 disabled:text-slate-100/90"
+                : "font-medium text-slate-600 hover:text-slate-950 disabled:text-slate-400 dark:text-slate-400 dark:hover:text-slate-200 dark:disabled:text-slate-500"
             }`}
           >
             {opt.label}
@@ -115,7 +115,7 @@ const BADGE_CLASSES: Record<BadgeTone, string> = {
   sky: "bg-sky-100 text-sky-900 dark:bg-sky-900/50 dark:text-sky-200",
   success: "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-200",
   warning:
-    "border border-amber-200 bg-amber-100/80 font-semibold text-amber-950 dark:border-amber-700/60 dark:bg-amber-900/50 dark:text-amber-100",
+    "border border-amber-200 bg-amber-100/80 font-semibold text-amber-950 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400",
   error: "bg-rose-100 text-rose-900 dark:bg-rose-900/50 dark:text-rose-200",
 };
 

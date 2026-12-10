@@ -96,7 +96,7 @@ export function GameHistoryPanel({
             <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               Lịch sử &amp; Xem lại
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
               {replayPly !== null
                 ? `Đang xem nước ${activePly}/${totalMoves}`
                 : `Nước mới nhất (${totalMoves})`}
@@ -225,7 +225,7 @@ export function GameHistoryPanel({
         </h3>
         <div className="max-h-[340px] overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950/60">
           {visibleSavedGames.length === 0 ? (
-            <p className="py-6 text-center text-xs text-slate-500">
+            <p className="py-6 text-center text-xs font-medium text-slate-600 dark:text-slate-400">
               Chưa có ván nào có nước đi được lưu.
             </p>
           ) : (
@@ -255,7 +255,7 @@ export function GameHistoryPanel({
                         </span>
                         <Badge tone={resultInfo.tone}>{resultInfo.label}</Badge>
                       </div>
-                      <div className="flex w-full items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="flex w-full items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400">
                         <span>
                           {item.mode === "pve" ? `Cầm ${colorLabel} · ` : ""}
                           {item.move_count} nước

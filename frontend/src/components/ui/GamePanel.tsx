@@ -106,7 +106,7 @@ export function GamePanel({
         {isOngoing && (
           <div className="grid grid-cols-2 gap-3 rounded-lg bg-slate-100 p-3 text-xs dark:bg-slate-950/70">
             <div>
-              <span className="block text-slate-500 dark:text-slate-400">Chế độ</span>
+              <span className="block font-medium text-slate-600 dark:text-slate-400">Chế độ</span>
               <span className="mt-0.5 block font-medium text-slate-900 dark:text-slate-100">
                 {game.mode === "pve"
                   ? formatEngineLabel(game.engine, game.elo)
@@ -114,7 +114,7 @@ export function GamePanel({
               </span>
             </div>
             <div>
-              <span className="block text-slate-500 dark:text-slate-400">Lượt đi</span>
+              <span className="block font-medium text-slate-600 dark:text-slate-400">Lượt đi</span>
               <span className="mt-0.5 inline-flex items-center gap-1.5 font-medium text-slate-900 dark:text-slate-100">
                 <span
                   className={`h-2.5 w-2.5 rounded-full border border-slate-500 ${
@@ -126,14 +126,18 @@ export function GamePanel({
             </div>
             {game.mode === "pve" && (
               <div>
-                <span className="block text-slate-500 dark:text-slate-400">Màu quân</span>
+                <span className="block font-medium text-slate-600 dark:text-slate-400">
+                  Màu quân
+                </span>
                 <span className="mt-0.5 block font-medium text-slate-900 dark:text-slate-100">
                   {game.player_color === "white" ? "Cầm Trắng" : "Cầm Đen"}
                 </span>
               </div>
             )}
             <div>
-              <span className="block text-slate-500 dark:text-slate-400">Trạng thái</span>
+              <span className="block font-medium text-slate-600 dark:text-slate-400">
+                Trạng thái
+              </span>
               <span className="mt-0.5 block font-medium text-slate-900 dark:text-slate-100">
                 {statusText}
               </span>
@@ -144,21 +148,32 @@ export function GamePanel({
         {game && !isOngoing && (
           <div
             role="status"
-            className={`rounded-lg border px-3.5 py-3 text-sm ${
-              game.status === "checkmate"
-                ? "border-emerald-500/50 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-100"
-                : "border-amber-500/50 bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-100"
-            }`}
+            className="rounded-lg border border-slate-200 bg-slate-100/80 px-3.5 py-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
           >
-            <p className="font-semibold">{formatGameOutcomeTitle(game)}</p>
-            <p className="mt-0.5 text-xs opacity-90">Kết quả: {game.result ?? ""}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold">{formatGameOutcomeTitle(game)}</p>
+              {game.result && (
+                <span
+                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                    game.status === "checkmate"
+                      ? "border border-emerald-200 bg-emerald-100 text-emerald-900 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400"
+                      : "border border-amber-200 bg-amber-100 text-amber-900 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400"
+                  }`}
+                >
+                  {game.result}
+                </span>
+              )}
+            </div>
+            <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-400">
+              Kết quả: {game.result ?? ""}
+            </p>
           </div>
         )}
 
         {showCheckWarning && (
           <div
             role="status"
-            className="mt-3 rounded-lg border border-amber-500/50 bg-amber-50 px-3 py-2.5 text-xs font-medium text-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
+            className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-medium text-amber-900 dark:border-slate-700 dark:bg-slate-800/80 dark:text-amber-400"
           >
             Chiếu tướng! Vua {game.turn === "white" ? "Trắng" : "Đen"} đang bị chiếu.
           </div>
@@ -171,7 +186,7 @@ export function GamePanel({
             <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               {isOngoing ? "Cài đặt ván mới" : "Cài đặt trận đấu"}
             </h3>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
               Áp dụng khi bấm {isOngoing ? "Ván mới" : "Bắt đầu"}
             </p>
           </div>
@@ -198,7 +213,7 @@ export function GamePanel({
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="engine-select"
-                  className="text-xs text-slate-500 dark:text-slate-400"
+                  className="text-xs font-medium text-slate-600 dark:text-slate-400"
                 >
                   Engine AI
                 </label>
@@ -234,7 +249,7 @@ export function GamePanel({
 
               {selectedEngine?.supports_elo ? (
                 <div className="flex flex-col gap-1">
-                  <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
+                  <div className="flex justify-between text-xs font-medium text-slate-600 dark:text-slate-400">
                     <label htmlFor="elo-slider">Độ khó (Elo)</label>
                     <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
                       {config.elo}
@@ -251,14 +266,14 @@ export function GamePanel({
                     onChange={(e) => onUpdateConfig({ elo: Number(e.target.value) })}
                     className="accent-sky-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-60"
                   />
-                  <div className="flex justify-between font-mono text-[10px] text-slate-400">
+                  <div className="mt-1 flex justify-between font-mono text-xs font-medium text-slate-600 dark:text-slate-400">
                     <span>{eloMin}</span>
                     <span>{eloMax}</span>
                   </div>
                 </div>
               ) : (
                 <div className="flex flex-col gap-1">
-                  <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
+                  <div className="flex justify-between text-xs font-medium text-slate-600 dark:text-slate-400">
                     <label htmlFor="depth-slider">Độ sâu Minimax</label>
                     <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
                       {config.depth}
@@ -282,7 +297,7 @@ export function GamePanel({
                     <option value="3" />
                     <option value="4" />
                   </datalist>
-                  <div className="mt-1.5 flex justify-between px-2 font-mono text-xs font-medium text-slate-400">
+                  <div className="mt-1.5 flex justify-between px-2 font-mono text-xs font-medium text-slate-600 dark:text-slate-400">
                     {[1, 2, 3, 4].map((step) => (
                       <span
                         key={step}
