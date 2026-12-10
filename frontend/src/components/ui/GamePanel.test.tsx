@@ -61,7 +61,7 @@ describe("GamePanel", () => {
     expect(screen.getByRole("status").textContent).toContain("Đen");
   });
 
-  it("shows checkmate winner and result", () => {
+  it("shows single outcome card and hides turn when game is finished", () => {
     render(
       <GamePanel
         game={makeGameState({
@@ -81,8 +81,9 @@ describe("GamePanel", () => {
     );
 
     const banner = screen.getByRole("status");
-    expect(banner.textContent).toContain("Chiếu hết — Trắng thắng");
+    expect(banner.textContent).toContain("Trắng thắng — Chiếu hết");
     expect(banner.textContent).toContain("1-0");
+    expect(screen.queryByText("Lượt đi")).toBeNull();
   });
 
   it("shows draw reason for stalemate", () => {
@@ -103,7 +104,7 @@ describe("GamePanel", () => {
     );
 
     const banner = screen.getByRole("status");
-    expect(banner.textContent).toContain("Hòa (Hết nước đi)");
+    expect(banner.textContent).toContain("Hòa — Hết nước đi");
     expect(banner.textContent).toContain("1/2-1/2");
   });
 
@@ -127,10 +128,29 @@ describe("GamePanel", () => {
     expect(screen.getByText("Đang khóa trong ván")).toBeDefined();
     expect((screen.getByLabelText("Engine AI") as HTMLSelectElement).disabled).toBe(true);
     expect((screen.getByLabelText("Độ khó (Elo)") as HTMLInputElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "2 người" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "2 người" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
   });
 
-  it("renders Elo slider for Stockfish and depth slider for Minimax when unlocked", () => {
+  it("shows 'Đã thay đổi' badge when config differs from current game", () => {
+    render(
+      <GamePanel
+        game={makeGameState({ engine: "stockfish", elo: 1500 })}
+        engines={MOCK_ENGINES}
+        config={{ ...DEFAULT_CONFIG, elo: 2000 }}
+        isLoading={false}
+        isSubmitting={false}
+        isAiThinking={false}
+        onUpdateConfig={vi.fn()}
+        onNewGame={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Đã thay đổi")).toBeDefined();
+  });
+
+  it("renders Elo slider with min/max labels for Stockfish and depth slider for Minimax", () => {
     const onUpdateConfig = vi.fn();
     const { rerender } = render(
       <GamePanel
@@ -145,8 +165,8 @@ describe("GamePanel", () => {
       />,
     );
 
-    const eloSlider = screen.getByLabelText("Độ khó (Elo)") as HTMLInputElement;
-    expect(eloSlider.disabled).toBe(false);
+    expect(screen.getByText("1320")).toBeDefined();
+    expect(screen.getByText("3190")).toBeDefined();
 
     rerender(
       <GamePanel
@@ -164,45 +184,26 @@ describe("GamePanel", () => {
     expect(screen.getByLabelText("Độ sâu Minimax")).toBeDefined();
   });
 
-  it("ToastBanner formats illegal move message and dismisses cleanly", () => {
+  it("ToastBanner supports error and success tones", () => {
     const onDismiss = vi.fn();
-    render(
+    const { rerender } = render(
       <ToastBanner
         message="Illegal move 'e2e5' for current position."
+        tone="error"
         onDismiss={onDismiss}
       />,
     );
 
     const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Lỗi");
     expect(alert.textContent).toContain("Nước đi e2 → e5 không đúng luật");
+
+    rerender(
+      <ToastBanner message="Đã sao chép PGN." tone="success" onDismiss={onDismiss} />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("Thành công");
 
     fireEvent.click(screen.getByRole("button", { name: "Đóng thông báo" }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
-  });
-
-  it("renders newest move pairs at the top of move history", () => {
-    render(
-      <GamePanel
-        game={makeGameState({
-          moves: [
-            { uci: "e2e4", san: "e4" },
-            { uci: "e7e5", san: "e5" },
-            { uci: "g1f3", san: "Nf3" },
-          ],
-        })}
-        engines={MOCK_ENGINES}
-        config={DEFAULT_CONFIG}
-        isLoading={false}
-        isSubmitting={false}
-        isAiThinking={false}
-        onUpdateConfig={vi.fn()}
-        onNewGame={vi.fn()}
-      />,
-    );
-
-    const rows = screen.getAllByRole("row");
-    expect(rows[0].textContent).toContain("2.");
-    expect(rows[0].textContent).toContain("Nf3");
-    expect(rows[1].textContent).toContain("1.");
   });
 });

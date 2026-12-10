@@ -8,7 +8,9 @@ import {
   buildUciMove,
   findKingSquare,
   getLegalTargetsFromSquare,
+  getPromotionOptions,
 } from "@/components/board/ChessBoard2D";
+import { type PromotionPiece, PromotionPicker } from "@/components/board/PromotionPicker";
 import type { TurnColor } from "@/types/game";
 
 export type PieceKind = "p" | "n" | "b" | "r" | "q" | "k";
@@ -162,6 +164,11 @@ export function ChessBoard3D({
   onMove,
 }: ChessBoard3DProps) {
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
+  const [pendingPromotion, setPendingPromotion] = useState<{
+    from: string;
+    to: string;
+    options: PromotionPiece[];
+  } | null>(null);
 
   const pieces = parseFenPieces(fen);
   const pieceMap = new Map<string, BoardPiece>(pieces.map((p) => [p.square, p]));
@@ -175,7 +182,7 @@ export function ChessBoard3D({
   const legalTargetSet = useMemo(() => new Set(legalTargets), [legalTargets]);
 
   const handleSquareClick = (square: string) => {
-    if (disabled) {
+    if (disabled || pendingPromotion) {
       return;
     }
     const clickedPiece = pieceMap.get(square);
@@ -197,16 +204,15 @@ export function ChessBoard3D({
       return;
     }
 
-    const movingPiece = pieceMap.get(selectedSquare);
-    if (!movingPiece) {
-      setSelectedSquare(null);
+    const from = selectedSquare;
+    setSelectedSquare(null);
+    const promoOptions = getPromotionOptions(legalMoves, from, square);
+    if (promoOptions.length > 0) {
+      setPendingPromotion({ from, to: square, options: promoOptions });
       return;
     }
 
-    const pieceCode = `${movingPiece.color === "white" ? "w" : "b"}${movingPiece.kind.toUpperCase()}`;
-    const uciMove = buildUciMove(pieceCode, selectedSquare, square);
-    setSelectedSquare(null);
-    onMove(uciMove);
+    onMove(buildUciMove(from, square));
   };
 
   const squares: string[] = [];
@@ -314,6 +320,20 @@ export function ChessBoard3D({
           {selectedSquare ? `Đang chọn: ${selectedSquare}` : "Click quân rồi click ô để đi"}
         </span>
       </div>
+
+      {pendingPromotion && (
+        <PromotionPicker
+          turn={turn}
+          targetSquare={pendingPromotion.to}
+          options={pendingPromotion.options}
+          onSelect={(piece) => {
+            const move = buildUciMove(pendingPromotion.from, pendingPromotion.to, piece);
+            setPendingPromotion(null);
+            onMove(move);
+          }}
+          onCancel={() => setPendingPromotion(null)}
+        />
+      )}
     </div>
   );
 }

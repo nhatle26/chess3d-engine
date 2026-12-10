@@ -4,21 +4,24 @@ import {
   buildUciMove,
   findKingSquare,
   getLegalTargetsFromSquare,
+  getPromotionOptions,
 } from "@/components/board/ChessBoard2D";
 
-describe("buildUciMove", () => {
-  it("formats normal moves as 4-character UCI", () => {
-    expect(buildUciMove("wP", "e2", "e4")).toBe("e2e4");
-    expect(buildUciMove("bN", "g8", "f6")).toBe("g8f6");
+describe("buildUciMove & getPromotionOptions", () => {
+  it("formats normal moves as 4-character UCI without auto-appending q", () => {
+    expect(buildUciMove("e2", "e4")).toBe("e2e4");
+    expect(buildUciMove("a7", "a8")).toBe("a7a8");
   });
 
-  it("appends queen promotion suffix when pawn reaches rank 8 or 1", () => {
-    expect(buildUciMove("wP", "a7", "a8")).toBe("a7a8q");
-    expect(buildUciMove("bP", "h2", "h1")).toBe("h2h1q");
+  it("appends explicit promotion suffix when provided", () => {
+    expect(buildUciMove("a7", "a8", "q")).toBe("a7a8q");
+    expect(buildUciMove("a7", "a8", "n")).toBe("a7a8n");
   });
 
-  it("does not append promotion suffix for non-pawn pieces", () => {
-    expect(buildUciMove("wQ", "d7", "d8")).toBe("d7d8");
+  it("extracts available promotion choices from legalMoves", () => {
+    const legal = ["a7a8q", "a7a8r", "a7a8b", "a7a8n", "e2e4"];
+    expect(getPromotionOptions(legal, "a7", "a8")).toEqual(["q", "r", "b", "n"]);
+    expect(getPromotionOptions(legal, "e2", "e4")).toEqual([]);
   });
 });
 

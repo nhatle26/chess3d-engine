@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { ToastTone } from "@/components/ui/ToastBanner";
 import {
   createGame,
   fetchGamePgn,
@@ -30,6 +31,7 @@ export interface UseChessGameResult {
   isSubmitting: boolean;
   isAiThinking: boolean;
   error: string | null;
+  toastTone: ToastTone;
   updateConfig: (patch: Partial<GameConfig>) => void;
   startNewGame: (overrideConfig?: GameConfig) => Promise<void>;
   submitMove: (uciMove: string) => Promise<boolean>;
@@ -37,7 +39,7 @@ export interface UseChessGameResult {
   openSavedGame: (gameId: string) => Promise<void>;
   setReplayPly: (ply: number | null) => void;
   exportPgn: (gameId: string) => Promise<string | null>;
-  reportError: (message: string) => void;
+  reportError: (message: string, tone?: ToastTone) => void;
   clearError: () => void;
 }
 
@@ -51,6 +53,7 @@ export function useChessGame(): UseChessGameResult {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isAiThinking, setIsAiThinking] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [toastTone, setToastTone] = useState<ToastTone>("error");
 
   const updateConfig = useCallback((patch: Partial<GameConfig>) => {
     setConfig((prev) => ({ ...prev, ...patch }));
@@ -205,7 +208,8 @@ export function useChessGame(): UseChessGameResult {
     }
   }, []);
 
-  const reportError = useCallback((message: string) => {
+  const reportError = useCallback((message: string, tone: ToastTone = "error") => {
+    setToastTone(tone);
     setError(message);
   }, []);
 
@@ -223,6 +227,7 @@ export function useChessGame(): UseChessGameResult {
     isSubmitting,
     isAiThinking,
     error,
+    toastTone,
     updateConfig,
     startNewGame,
     submitMove,

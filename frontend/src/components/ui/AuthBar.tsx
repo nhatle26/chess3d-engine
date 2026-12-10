@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { Button } from "@/components/ui/primitives";
 import type { User } from "@/types/game";
 
 export interface AuthBarProps {
@@ -40,17 +41,13 @@ export function AuthBar({
 
   if (user) {
     return (
-      <div className="flex items-center gap-3 text-sm">
-        <span className="rounded-md bg-slate-200 px-2.5 py-1 text-slate-800 dark:bg-slate-800/90 dark:text-slate-200">
+      <div className="flex items-center gap-2 text-sm">
+        <span className="rounded-lg bg-slate-200 px-2.5 py-1 text-xs text-slate-800 dark:bg-slate-800/90 dark:text-slate-200">
           Xin chào, <strong className="text-sky-700 dark:text-sky-300">{user.username}</strong>
         </span>
-        <button
-          type="button"
-          onClick={onLogout}
-          className="cursor-pointer rounded-md border border-slate-300 px-2.5 py-1 text-xs text-slate-700 transition hover:bg-slate-200 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-        >
+        <Button variant="secondary" size="sm" onClick={onLogout}>
           Đăng xuất
-        </button>
+        </Button>
       </div>
     );
   }
@@ -58,26 +55,26 @@ export function AuthBar({
   return (
     <div className="flex flex-col items-end gap-2">
       <div className="flex items-center gap-2">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => {
             onClearAuthError();
             setMode(mode === "login" ? null : "login");
           }}
-          className="cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-transparent dark:text-slate-200 dark:hover:bg-slate-800"
         >
           Đăng nhập
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="primary"
+          size="sm"
           onClick={() => {
             onClearAuthError();
             setMode(mode === "register" ? null : "register");
           }}
-          className="cursor-pointer rounded-md bg-slate-200 px-3 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-slate-300 dark:bg-slate-800 dark:text-sky-300 dark:hover:bg-slate-700"
         >
           Đăng ký
-        </button>
+        </Button>
       </div>
 
       {mode && (
@@ -94,7 +91,7 @@ export function AuthBar({
             placeholder="Tên đăng nhập"
             required
             minLength={3}
-            className="w-32 rounded border border-slate-300 bg-slate-50 px-2 py-1 text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            className="w-32 rounded border border-slate-300 bg-slate-50 px-2 py-1 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           />
           <input
             type="password"
@@ -103,15 +100,11 @@ export function AuthBar({
             placeholder="Mật khẩu (>=6)"
             required
             minLength={6}
-            className="w-32 rounded border border-slate-300 bg-slate-50 px-2 py-1 text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            className="w-32 rounded border border-slate-300 bg-slate-50 px-2 py-1 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           />
-          <button
-            type="submit"
-            disabled={isAuthLoading}
-            className="cursor-pointer rounded bg-sky-600 px-2.5 py-1 font-medium text-white hover:bg-sky-500 disabled:opacity-50"
-          >
+          <Button type="submit" variant="primary" size="sm" disabled={isAuthLoading}>
             {mode === "register" ? "Tạo tài khoản" : "Vào"}
-          </button>
+          </Button>
           {authError && <span className="w-full text-rose-600 dark:text-rose-300">{authError}</span>}
         </form>
       )}

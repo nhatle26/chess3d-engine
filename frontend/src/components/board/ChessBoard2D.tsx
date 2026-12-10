@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useState } from "react";
 import { Chessboard, type PieceDropHandlerArgs, type SquareHandlerArgs } from "react-chessboard";
+import { type PromotionPiece, PromotionPicker } from "@/components/board/PromotionPicker";
 import type { TurnColor } from "@/types/game";
 
 export interface ChessBoard2DProps {
@@ -17,15 +18,21 @@ export interface ChessBoard2DProps {
 }
 
 export function buildUciMove(
-  pieceType: string,
   sourceSquare: string,
   targetSquare: string,
+  promotion?: PromotionPiece,
 ): string {
-  const isPawn = pieceType.toLowerCase().endsWith("p");
-  const isPromotionRank = targetSquare.endsWith("8") || targetSquare.endsWith("1");
-  return isPawn && isPromotionRank
-    ? `${sourceSquare}${targetSquare}q`
-    : `${sourceSquare}${targetSquare}`;
+  return `${sourceSquare}${targetSquare}${promotion ?? ""}`;
+}
+
+export function getPromotionOptions(
+  legalMoves: string[],
+  sourceSquare: string,
+  targetSquare: string,
+): PromotionPiece[] {
+  const prefix = `${sourceSquare}${targetSquare}`;
+  const order: PromotionPiece[] = ["q", "r", "b", "n"];
+  return order.filter((piece) => legalMoves.includes(`${prefix}${piece}`));
 }
 
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
@@ -126,22 +133,20 @@ export function ChessBoard2D({
   onIllegalMove,
 }: ChessBoard2DProps) {
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
+  const [pendingPromotion, setPendingPromotion] = useState<{
+    from: string;
+    to: string;
+    options: PromotionPiece[];
+  } | null>(null);
 
-  const findMatchingMove = (from: string, to: string): string | null => {
-    const exact = legalMoves.find((m) => m === `${from}${to}` || m === `${from}${to}q`);
-    if (exact) {
-      return exact;
-    }
-    return legalMoves.find((m) => m.startsWith(`${from}${to}`)) ?? null;
-  };
-
-  const handlePieceDrop = ({ piece, sourceSquare, targetSquare }: PieceDropHandlerArgs): boolean => {
-    setSelectedSquare(null);
-    if (disabled || !targetSquare || sourceSquare === targetSquare) {
+  const attemptMove = (from: string, to: string): boolean => {
+    const promoOptions = getPromotionOptions(legalMoves, from, to);
+    if (promoOptions.length > 0) {
+      setPendingPromotion({ from, to, options: promoOptions });
       return false;
     }
 
-    const uciMove = buildUciMove(piece.pieceType, sourceSquare, targetSquare);
+    const uciMove = buildUciMove(from, to);
     if (legalMoves.length > 0 && !legalMoves.includes(uciMove)) {
       onIllegalMove?.(uciMove);
       return false;
@@ -151,8 +156,16 @@ export function ChessBoard2D({
     return true;
   };
 
+  const handlePieceDrop = ({ sourceSquare, targetSquare }: PieceDropHandlerArgs): boolean => {
+    setSelectedSquare(null);
+    if (disabled || !targetSquare || sourceSquare === targetSquare) {
+      return false;
+    }
+    return attemptMove(sourceSquare, targetSquare);
+  };
+
   const handleSquareClick = ({ square }: SquareHandlerArgs): void => {
-    if (disabled) {
+    if (disabled || pendingPromotion) {
       return;
     }
 
@@ -161,10 +174,11 @@ export function ChessBoard2D({
         setSelectedSquare(null);
         return;
       }
-      const matched = findMatchingMove(selectedSquare, square);
-      if (matched) {
+      const hasMove = legalMoves.some((m) => m.startsWith(`${selectedSquare}${square}`));
+      if (hasMove) {
+        const from = selectedSquare;
         setSelectedSquare(null);
-        onMove(matched);
+        attemptMove(from, square);
         return;
       }
     }
@@ -184,13 +198,13 @@ export function ChessBoard2D({
   );
 
   return (
-    <div className="w-full max-w-[min(78vh,820px)] overflow-hidden rounded-xl border border-slate-300 shadow-2xl dark:border-slate-700/80">
+    <div className="relative w-full max-w-[min(78vh,820px)] overflow-hidden rounded-xl border border-slate-300 shadow-2xl dark:border-slate-700/80">
       <Chessboard
         options={{
           id: "chess-ai-2d-board",
           position: fen,
           boardOrientation,
-          allowDragging: !disabled,
+          allowDragging: !disabled && !pendingPromotion,
           showNotation: true,
           animationDurationInMs: 180,
           squareStyles,
@@ -200,6 +214,19 @@ export function ChessBoard2D({
           onSquareClick: handleSquareClick,
         }}
       />
+      {pendingPromotion && (
+        <PromotionPicker
+          turn={turn}
+          targetSquare={pendingPromotion.to}
+          options={pendingPromotion.options}
+          onSelect={(piece) => {
+            const move = buildUciMove(pendingPromotion.from, pendingPromotion.to, piece);
+            setPendingPromotion(null);
+            onMove(move);
+          }}
+          onCancel={() => setPendingPromotion(null)}
+        />
+      )}
     </div>
   );
 }
