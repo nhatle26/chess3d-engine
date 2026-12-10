@@ -11,10 +11,20 @@ class Base(DeclarativeBase):
     """SQLAlchemy declarative base class for all ORM models."""
 
 
+def normalize_database_url(database_url: str) -> str:
+    """Normalize Render/Railway postgres:// or postgresql:// URLs to psycopg v3 driver."""
+    if database_url.startswith("postgres://"):
+        return database_url.replace("postgres://", "postgresql+psycopg://", 1)
+    if database_url.startswith("postgresql://"):
+        return database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    return database_url
+
+
 def build_engine(database_url: str) -> Engine:
     """Create a SQLAlchemy engine with appropriate connect args."""
-    connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
-    return create_engine(database_url, pool_pre_ping=True, connect_args=connect_args)
+    normalized = normalize_database_url(database_url)
+    connect_args = {"check_same_thread": False} if normalized.startswith("sqlite") else {}
+    return create_engine(normalized, pool_pre_ping=True, connect_args=connect_args)
 
 
 _engine: Engine | None = None
