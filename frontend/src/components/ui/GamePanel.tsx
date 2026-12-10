@@ -19,6 +19,7 @@ export interface GamePanelProps {
   isAiThinking: boolean;
   onUpdateConfig: (patch: Partial<GameConfig>) => void;
   onNewGame: (overrideConfig?: GameConfig) => void;
+  onRequestStopGame?: () => void;
 }
 
 function hasConfigChanged(config: GameConfig, game: GameStateResponse | null): boolean {
@@ -51,10 +52,12 @@ export function GamePanel({
   isAiThinking,
   onUpdateConfig,
   onNewGame,
+  onRequestStopGame,
 }: GamePanelProps) {
-  const showCheckWarning = game !== null && game.status === "ongoing" && game.is_check;
-  const isSettingsLocked = game !== null && game.status === "ongoing" && game.moves.length > 0;
-  const configDirty = hasConfigChanged(config, game);
+  const isOngoing = game !== null && game.status === "ongoing";
+  const showCheckWarning = isOngoing && game.is_check;
+  const isSettingsLocked = isOngoing;
+  const configDirty = isOngoing && hasConfigChanged(config, game);
 
   const selectedEngine = engines.find((item) => item.id === config.engine);
   const eloMin = selectedEngine?.elo_min ?? 1320;
@@ -68,6 +71,14 @@ export function GamePanel({
         ? STATUS_LABELS[game.status]
         : "";
 
+  const handlePrimaryClick = () => {
+    if (isOngoing && onRequestStopGame) {
+      onRequestStopGame();
+      return;
+    }
+    onNewGame();
+  };
+
   return (
     <aside className="flex w-full flex-col gap-4">
       <Card className="p-4">
@@ -78,14 +89,21 @@ export function GamePanel({
           <Button
             variant="primary"
             size="md"
-            onClick={() => onNewGame()}
+            onClick={handlePrimaryClick}
             disabled={isLoading || isAiThinking}
           >
-            {isLoading ? "Đang tạo..." : "Ván mới"}
+            {isLoading ? "Đang tạo..." : isOngoing ? "Ván mới" : "Bắt đầu"}
           </Button>
         </div>
 
-        {game && game.status === "ongoing" && (
+        {!game && (
+          <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-3 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-300">
+            Hãy chọn chế độ, engine và màu quân bên dưới rồi bấm{" "}
+            <strong className="text-sky-600 dark:text-sky-400">Bắt đầu</strong> để chơi.
+          </div>
+        )}
+
+        {isOngoing && (
           <div className="grid grid-cols-2 gap-3 rounded-lg bg-slate-100 p-3 text-xs dark:bg-slate-950/70">
             <div>
               <span className="block text-slate-500 dark:text-slate-400">Chế độ</span>
@@ -123,7 +141,7 @@ export function GamePanel({
           </div>
         )}
 
-        {game && game.status !== "ongoing" && (
+        {game && !isOngoing && (
           <div
             role="status"
             className={`rounded-lg border px-3.5 py-3 text-sm ${
@@ -151,10 +169,10 @@ export function GamePanel({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              Cài đặt ván mới
+              {isOngoing ? "Cài đặt ván mới" : "Cài đặt trận đấu"}
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Áp dụng khi bấm Ván mới
+              Áp dụng khi bấm {isOngoing ? "Ván mới" : "Bắt đầu"}
             </p>
           </div>
           <div className="flex items-center gap-1.5">

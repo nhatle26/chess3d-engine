@@ -31,7 +31,9 @@ export function GameHistoryPanel({
   const totalMoves = currentGame?.moves.length ?? 0;
   const activePly = replayPly ?? totalMoves;
   const visibleSavedGames = savedGames.filter(
-    (item) => item.move_count > 0 && !hiddenGameIds.includes(item.game_id),
+    (item) =>
+      (item.move_count >= 2 || item.status !== "ongoing") &&
+      !hiddenGameIds.includes(item.game_id),
   );
 
   const loadPgn = async (): Promise<string | null> => {

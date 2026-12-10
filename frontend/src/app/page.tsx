@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { BoardEndOverlay } from "@/components/board/BoardEndOverlay";
 import { ChessBoard2D } from "@/components/board/ChessBoard2D";
 import { AuthBar } from "@/components/ui/AuthBar";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { GameHistoryPanel } from "@/components/ui/GameHistoryPanel";
 import { GamePanel } from "@/components/ui/GamePanel";
 import { PlayerBar } from "@/components/ui/PlayerBar";
@@ -29,7 +30,6 @@ const ChessBoard3D = dynamic(
 
 const INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const THEME_STORAGE_KEY = "chess_ai_theme";
-
 const THEME_EVENT = "chess-ai-theme-change";
 
 function subscribeTheme(callback: () => void): () => void {
@@ -61,6 +61,7 @@ export default function HomePage() {
   const [viewMode, setViewMode] = useState<"2d" | "3d">("2d");
   const theme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
   const [dismissedEndOverlayGameId, setDismissedEndOverlayGameId] = useState<string | null>(null);
+  const [confirmStopOpen, setConfirmStopOpen] = useState<boolean>(false);
   const { user, isAuthLoading, authError, login, register, logout, clearAuthError } = useAuth();
 
   const toggleTheme = () => {
@@ -76,6 +77,7 @@ export default function HomePage() {
 
   const {
     game,
+    pendingResumeGame,
     engines,
     savedGames,
     config,
@@ -87,6 +89,9 @@ export default function HomePage() {
     toastTone,
     updateConfig,
     startNewGame,
+    abandonCurrentGame,
+    confirmResumePendingGame,
+    discardPendingResumeGame,
     submitMove,
     refreshSavedGames,
     openSavedGame,
@@ -97,6 +102,16 @@ export default function HomePage() {
   } = useChessGame();
 
   const totalMoves = game?.moves.length ?? 0;
+
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (game && game.status === "ongoing" && game.moves.length > 0) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [game]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -156,16 +171,25 @@ export default function HomePage() {
     game.status !== "ongoing" ||
     (game.mode === "pve" && game.turn !== game.player_color);
 
-  const boardOrientation = game?.mode === "pve" ? game.player_color : "white";
+  const boardOrientation = game
+    ? game.mode === "pve"
+      ? game.player_color
+      : "white"
+    : config.mode === "pve"
+      ? config.playerColor
+      : "white";
+
   const activeLegalMoves = replayPly === null ? (game?.legal_moves ?? []) : [];
 
   const material = computeMaterialFromFen(displayedFen);
   const topTurnColor = boardOrientation === "white" ? "black" : "white";
   const bottomTurnColor = boardOrientation;
 
-  const isPve = game?.mode === "pve";
+  const isPve = game ? game.mode === "pve" : config.mode === "pve";
   const topLabel = isPve
-    ? formatEngineLabel(game.engine, game.elo)
+    ? game
+      ? formatEngineLabel(game.engine, game.elo)
+      : formatEngineLabel(config.engine, config.engine === "stockfish" ? config.elo : null)
     : "Người chơi 2 (Đen)";
   const bottomLabel = isPve
     ? `${user?.username ?? "Bạn"} (${boardOrientation === "white" ? "Trắng" : "Đen"})`
@@ -190,6 +214,29 @@ export default function HomePage() {
   return (
     <main className="flex min-h-screen w-full flex-col px-3 py-4 sm:px-6 lg:px-8">
       <ToastBanner message={error} tone={toastTone} onDismiss={clearError} />
+
+      <ConfirmDialog
+        open={pendingResumeGame !== null}
+        title="Tiếp tục ván đấu đang dở?"
+        description={`Bạn đang có một ván đấu chưa kết thúc (${pendingResumeGame?.moves.length ?? 0} nước). Bạn muốn tiếp tục ván này hay dừng lại để chọn cài đặt mới?`}
+        confirmLabel="Tiếp tục ván cũ"
+        cancelLabel="Dừng ván cũ"
+        onConfirm={confirmResumePendingGame}
+        onCancel={discardPendingResumeGame}
+      />
+
+      <ConfirmDialog
+        open={confirmStopOpen}
+        title="Dừng ván hiện tại?"
+        description="Ván đấu hiện tại vẫn đang diễn ra. Nếu dừng lại để tạo ván mới, các ván có quá ít nước (dưới 2 nước) sẽ không hiển thị trong lịch sử."
+        confirmLabel="Dừng & chọn ván mới"
+        cancelLabel="Chơi tiếp"
+        onConfirm={() => {
+          setConfirmStopOpen(false);
+          abandonCurrentGame();
+        }}
+        onCancel={() => setConfirmStopOpen(false)}
+      />
 
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-300 pb-3 dark:border-slate-800">
         <div className="flex items-center gap-2.5">
@@ -318,7 +365,7 @@ export default function HomePage() {
                   game={game}
                   onNewGame={() => {
                     setDismissedEndOverlayGameId(null);
-                    void startNewGame();
+                    abandonCurrentGame();
                   }}
                   onReviewGame={() => {
                     setDismissedEndOverlayGameId(game.game_id);
@@ -356,6 +403,13 @@ export default function HomePage() {
             onNewGame={(override) => {
               setDismissedEndOverlayGameId(null);
               void startNewGame(override);
+            }}
+            onRequestStopGame={() => {
+              if (game && game.moves.length === 0) {
+                abandonCurrentGame();
+              } else {
+                setConfirmStopOpen(true);
+              }
             }}
           />
         </div>

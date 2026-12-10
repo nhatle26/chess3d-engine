@@ -43,6 +43,28 @@ describe("GamePanel", () => {
     cleanup();
   });
 
+  it("shows 'Bắt đầu' and unlocked settings when game is null", () => {
+    const onNewGame = vi.fn();
+    render(
+      <GamePanel
+        game={null}
+        engines={MOCK_ENGINES}
+        config={DEFAULT_CONFIG}
+        isLoading={false}
+        isSubmitting={false}
+        isAiThinking={false}
+        onUpdateConfig={vi.fn()}
+        onNewGame={onNewGame}
+      />,
+    );
+
+    const startBtn = screen.getByRole("button", { name: "Bắt đầu" });
+    expect(startBtn).toBeDefined();
+    expect((screen.getByLabelText("Engine AI") as HTMLSelectElement).disabled).toBe(false);
+    fireEvent.click(startBtn);
+    expect(onNewGame).toHaveBeenCalledTimes(1);
+  });
+
   it("shows check warning when ongoing and is_check is true", () => {
     render(
       <GamePanel
@@ -61,7 +83,7 @@ describe("GamePanel", () => {
     expect(screen.getByRole("status").textContent).toContain("Đen");
   });
 
-  it("shows single outcome card and hides turn when game is finished", () => {
+  it("shows single outcome card, 'Bắt đầu' button, and unlocked settings when finished", () => {
     render(
       <GamePanel
         game={makeGameState({
@@ -84,6 +106,8 @@ describe("GamePanel", () => {
     expect(banner.textContent).toContain("Trắng thắng — Chiếu hết");
     expect(banner.textContent).toContain("1-0");
     expect(screen.queryByText("Lượt đi")).toBeNull();
+    expect(screen.getByRole("button", { name: "Bắt đầu" })).toBeDefined();
+    expect((screen.getByLabelText("Engine AI") as HTMLSelectElement).disabled).toBe(false);
   });
 
   it("shows draw reason for stalemate", () => {
@@ -108,7 +132,8 @@ describe("GamePanel", () => {
     expect(banner.textContent).toContain("1/2-1/2");
   });
 
-  it("locks settings when game is ongoing and at least one move was played", () => {
+  it("locks settings and shows 'Ván mới' button when game is ongoing", () => {
+    const onRequestStopGame = vi.fn();
     render(
       <GamePanel
         game={makeGameState({
@@ -122,6 +147,7 @@ describe("GamePanel", () => {
         isAiThinking={false}
         onUpdateConfig={vi.fn()}
         onNewGame={vi.fn()}
+        onRequestStopGame={onRequestStopGame}
       />,
     );
 
@@ -131,30 +157,16 @@ describe("GamePanel", () => {
     expect((screen.getByRole("button", { name: "2 người" }) as HTMLButtonElement).disabled).toBe(
       true,
     );
+
+    fireEvent.click(screen.getByRole("button", { name: "Ván mới" }));
+    expect(onRequestStopGame).toHaveBeenCalledTimes(1);
   });
 
-  it("shows 'Đã thay đổi' badge when config differs from current game", () => {
-    render(
-      <GamePanel
-        game={makeGameState({ engine: "stockfish", elo: 1500 })}
-        engines={MOCK_ENGINES}
-        config={{ ...DEFAULT_CONFIG, elo: 2000 }}
-        isLoading={false}
-        isSubmitting={false}
-        isAiThinking={false}
-        onUpdateConfig={vi.fn()}
-        onNewGame={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByText("Đã thay đổi")).toBeDefined();
-  });
-
-  it("renders Elo slider with min/max labels for Stockfish and depth slider for Minimax", () => {
+  it("renders Elo slider with min/max labels for Stockfish and depth slider for Minimax when unlocked", () => {
     const onUpdateConfig = vi.fn();
     const { rerender } = render(
       <GamePanel
-        game={makeGameState()}
+        game={null}
         engines={MOCK_ENGINES}
         config={DEFAULT_CONFIG}
         isLoading={false}
@@ -170,7 +182,7 @@ describe("GamePanel", () => {
 
     rerender(
       <GamePanel
-        game={makeGameState({ engine: "minimax" })}
+        game={null}
         engines={MOCK_ENGINES}
         config={{ ...DEFAULT_CONFIG, engine: "minimax" }}
         isLoading={false}
@@ -198,9 +210,7 @@ describe("GamePanel", () => {
     expect(alert.textContent).toContain("Lỗi");
     expect(alert.textContent).toContain("Nước đi e2 → e5 không đúng luật");
 
-    rerender(
-      <ToastBanner message="Đã sao chép PGN." tone="success" onDismiss={onDismiss} />,
-    );
+    rerender(<ToastBanner message="Đã sao chép PGN." tone="success" onDismiss={onDismiss} />);
     expect(screen.getByRole("alert").textContent).toContain("Thành công");
 
     fireEvent.click(screen.getByRole("button", { name: "Đóng thông báo" }));
