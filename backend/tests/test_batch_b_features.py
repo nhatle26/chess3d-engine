@@ -166,3 +166,14 @@ def test_stats_aggregates_finished_pve_games_and_updates_elo(client: TestClient)
     assert body["estimated_elo"] > 1200
     assert body["by_engine"][0]["engine"] == "minimax"
     assert body["by_engine"][0]["win_rate"] == 100.0
+
+    # Player loses by timeout -> estimated_elo must decrease
+    elo_after_win = body["estimated_elo"]
+    g2 = client.post(
+        "/api/games",
+        json={"mode": "pve", "player_color": "white", "engine": "minimax"},
+    ).json()["game_id"]
+    client.post(f"/api/games/{g2}/timeout", json={"loser": "white"})
+    stats_after_loss = client.get("/api/games/stats").json()
+    assert stats_after_loss["losses"] == 1
+    assert stats_after_loss["estimated_elo"] < elo_after_win
