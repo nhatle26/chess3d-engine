@@ -402,7 +402,7 @@ export default function HomePage() {
                 onReviewGame={() => {
                   setDismissedEndOverlayGameId(game.game_id);
                   if (game.moves.length > 0) {
-                    setReplayPly(0);
+                    setReplayPly(game.moves.length);
                   }
                 }}
                 onClose={() => setDismissedEndOverlayGameId(game.game_id)}
@@ -440,7 +440,7 @@ export default function HomePage() {
                   onReviewGame={() => {
                     setDismissedEndOverlayGameId(game.game_id);
                     if (game.moves.length > 0) {
-                      setReplayPly(0);
+                      setReplayPly(game.moves.length);
                     }
                   }}
                   onClose={() => setDismissedEndOverlayGameId(game.game_id)}
@@ -490,7 +490,13 @@ export default function HomePage() {
           }
         }}
         moveCount={totalMoves}
+        replayPly={replayPly}
         isReplayMode={replayPly !== null}
+        onChangeReplayPly={setReplayPly}
+        onForkFromPly={(ply) => {
+          setDismissedEndOverlayGameId(null);
+          void forkFromPly(ply);
+        }}
         hasOngoingGame={game !== null && game.status === "ongoing"}
         username={user?.username ?? null}
         estimatedElo={stats?.estimated_elo ?? null}

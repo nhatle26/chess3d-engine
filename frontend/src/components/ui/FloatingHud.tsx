@@ -31,7 +31,10 @@ export interface FloatingHudProps {
   onToggleTheme: () => void;
   onRotateOrFlip: () => void;
   moveCount: number;
+  replayPly?: number | null;
   isReplayMode: boolean;
+  onChangeReplayPly?: (ply: number | null) => void;
+  onForkFromPly?: (ply: number) => void;
   hasOngoingGame: boolean;
   username: string | null;
   estimatedElo?: number | null;
@@ -155,7 +158,10 @@ export function FloatingHud({
   onToggleTheme,
   onRotateOrFlip,
   moveCount,
+  replayPly = null,
   isReplayMode,
+  onChangeReplayPly,
+  onForkFromPly,
   hasOngoingGame,
   username,
   estimatedElo = null,
@@ -190,8 +196,19 @@ export function FloatingHud({
         <div className="flex flex-col items-start gap-2">
           <PlayerHudCard player={bottomPlayer} align="left" />
           {isReplayMode && (
-            <div className="pointer-events-auto rounded-full border border-amber-400/50 bg-amber-500/20 px-3 py-1 text-[11px] font-semibold text-amber-900 backdrop-blur-md dark:text-amber-200">
-              Đang xem lại nước đi · Bấm → hoặc End để về hiện tại
+            <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-amber-400/50 bg-amber-500/20 px-3 py-1 text-[11px] font-semibold text-amber-900 backdrop-blur-md dark:text-amber-200">
+              <span>
+                Đang xem lại ({replayPly ?? moveCount}/{moveCount})
+              </span>
+              {onChangeReplayPly && (
+                <button
+                  type="button"
+                  onClick={() => onChangeReplayPly(null)}
+                  className="cursor-pointer rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white transition hover:bg-amber-500"
+                >
+                  Thoát xem lại
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -245,7 +262,76 @@ export function FloatingHud({
       </div>
 
       {/* Bottom Floating Pill Dock */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center p-3 sm:p-5">
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 p-3 sm:p-5">
+        {isReplayMode && onChangeReplayPly && moveCount > 0 && (
+          <div
+            aria-label="Điều khiển xem lại nhanh"
+            className="pointer-events-auto flex flex-wrap items-center justify-center gap-1 rounded-full border border-slate-300/80 bg-white/90 px-2.5 py-1 shadow-xl backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/90"
+          >
+            <button
+              type="button"
+              aria-label="Về nước đầu tiên"
+              title="Về nước đầu (Home)"
+              disabled={(replayPly ?? moveCount) <= 0}
+              onClick={() => onChangeReplayPly(0)}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              ⏮
+            </button>
+            <button
+              type="button"
+              aria-label="Lùi một nước"
+              title="Lùi 1 nước (←)"
+              disabled={(replayPly ?? moveCount) <= 0}
+              onClick={() => onChangeReplayPly(Math.max(0, (replayPly ?? moveCount) - 1))}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              ◀
+            </button>
+            <span className="px-2 font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">
+              {replayPly ?? moveCount}/{moveCount}
+            </span>
+            <button
+              type="button"
+              aria-label="Tiến một nước"
+              title="Tiến 1 nước (→)"
+              disabled={(replayPly ?? moveCount) >= moveCount}
+              onClick={() => onChangeReplayPly(Math.min(moveCount, (replayPly ?? moveCount) + 1))}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              ▶
+            </button>
+            <button
+              type="button"
+              aria-label="Tới nước cuối cùng"
+              title="Tới nước cuối (End)"
+              disabled={(replayPly ?? moveCount) >= moveCount}
+              onClick={() => onChangeReplayPly(moveCount)}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              ⏭
+            </button>
+            {onForkFromPly && (
+              <>
+                <div className="mx-1 h-4 w-px bg-slate-300 dark:bg-slate-700" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={() => onForkFromPly(replayPly ?? moveCount)}
+                  className="cursor-pointer rounded-full bg-sky-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-sky-500"
+                >
+                  Đánh lại từ đây
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => onChangeReplayPly(null)}
+              className="cursor-pointer rounded-full border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              Chơi tiếp
+            </button>
+          </div>
+        )}
         <nav
           aria-label="Thanh điều khiển bàn cờ"
           className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-slate-300/80 bg-white/85 px-2.5 py-1.5 shadow-2xl backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/85"
