@@ -15,6 +15,7 @@ const DEFAULT_CONFIG: GameConfig = {
   engine: "stockfish",
   elo: 1500,
   depth: 3,
+  timeControlSeconds: null,
 };
 
 function makeGameState(overrides: Partial<GameStateResponse> = {}): GameStateResponse {
@@ -215,5 +216,32 @@ describe("GamePanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Đóng thông báo" }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders Undo button and time control options", () => {
+    const onUndo = vi.fn();
+    const onUpdateConfig = vi.fn();
+    render(
+      <GamePanel
+        game={makeGameState({
+          status: "ongoing",
+          moves: [{ uci: "e2e4", san: "e4" }],
+        })}
+        engines={MOCK_ENGINES}
+        config={DEFAULT_CONFIG}
+        isLoading={false}
+        isSubmitting={false}
+        isAiThinking={false}
+        canUndo={true}
+        onUpdateConfig={onUpdateConfig}
+        onNewGame={vi.fn()}
+        onUndo={onUndo}
+      />,
+    );
+
+    const undoBtn = screen.getByRole("button", { name: "Đi lại" });
+    fireEvent.click(undoBtn);
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "5 phút" })).toBeDefined();
   });
 });

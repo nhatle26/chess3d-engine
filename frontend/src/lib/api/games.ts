@@ -3,10 +3,14 @@ import type {
   AuthResponse,
   CreateGamePayload,
   EnginesResponse,
+  ForkGamePayload,
   GameListResponse,
+  GameReviewResponse,
   GameStateResponse,
   PgnResponse,
+  TurnColor,
   User,
+  UserStatsResponse,
 } from "@/types/game";
 
 const DEFAULT_API_URL = "http://localhost:8000";
@@ -138,4 +142,34 @@ export function requestAiMove(
     method: "POST",
     body: JSON.stringify(payload ?? {}),
   });
+}
+
+export function undoGameMove(gameId: string): Promise<GameStateResponse> {
+  return requestJson<GameStateResponse>(`/api/games/${encodeURIComponent(gameId)}/undo`, {
+    method: "POST",
+  });
+}
+
+export function timeoutGame(gameId: string, loser: TurnColor): Promise<GameStateResponse> {
+  return requestJson<GameStateResponse>(`/api/games/${encodeURIComponent(gameId)}/timeout`, {
+    method: "POST",
+    body: JSON.stringify({ loser }),
+  });
+}
+
+export function forkGame(gameId: string, payload: ForkGamePayload): Promise<GameStateResponse> {
+  return requestJson<GameStateResponse>(`/api/games/${encodeURIComponent(gameId)}/fork`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function reviewGame(gameId: string): Promise<GameReviewResponse> {
+  return requestJson<GameReviewResponse>(`/api/games/${encodeURIComponent(gameId)}/review`, {
+    method: "POST",
+  });
+}
+
+export function getUserStats(): Promise<UserStatsResponse> {
+  return requestJson<UserStatsResponse>("/api/games/stats");
 }

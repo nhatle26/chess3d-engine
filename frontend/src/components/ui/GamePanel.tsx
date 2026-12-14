@@ -17,9 +17,11 @@ export interface GamePanelProps {
   isLoading: boolean;
   isSubmitting: boolean;
   isAiThinking: boolean;
+  canUndo?: boolean;
   onUpdateConfig: (patch: Partial<GameConfig>) => void;
   onNewGame: (overrideConfig?: GameConfig) => void;
   onRequestStopGame?: () => void;
+  onUndo?: () => void;
 }
 
 function hasConfigChanged(config: GameConfig, game: GameStateResponse | null): boolean {
@@ -50,9 +52,11 @@ export function GamePanel({
   isLoading,
   isSubmitting,
   isAiThinking,
+  canUndo = false,
   onUpdateConfig,
   onNewGame,
   onRequestStopGame,
+  onUndo,
 }: GamePanelProps) {
   const isOngoing = game !== null && game.status === "ongoing";
   const showCheckWarning = isOngoing && game.is_check;
@@ -86,14 +90,27 @@ export function GamePanel({
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
             Ván hiện tại
           </h2>
-          <Button
-            variant="primary"
-            size="md"
-            onClick={handlePrimaryClick}
-            disabled={isLoading || isAiThinking}
-          >
-            {isLoading ? "Đang tạo..." : isOngoing ? "Ván mới" : "Bắt đầu"}
-          </Button>
+          <div className="flex items-center gap-1.5">
+            {onUndo && game && (
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={onUndo}
+                disabled={!canUndo || isLoading || isSubmitting || isAiThinking}
+                title="Đi lại nước vừa đi"
+              >
+                Đi lại
+              </Button>
+            )}
+            <Button
+              variant="primary"
+              size="md"
+              onClick={handlePrimaryClick}
+              disabled={isLoading || isAiThinking}
+            >
+              {isLoading ? "Đang tạo..." : isOngoing ? "Ván mới" : "Bắt đầu"}
+            </Button>
+          </div>
         </div>
 
         {!game && (
@@ -336,6 +353,28 @@ export function GamePanel({
               )}
             </>
           )}
+
+          <div className="flex flex-col gap-1">
+            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+              Thời gian mỗi bên
+            </span>
+            <SegmentedControl<string>
+              ariaLabel="Thời gian mỗi bên"
+              disabled={isSettingsLocked}
+              value={config.timeControlSeconds ? String(config.timeControlSeconds) : "none"}
+              onChange={(val) =>
+                onUpdateConfig({
+                  timeControlSeconds: val === "none" ? null : Number(val),
+                })
+              }
+              options={[
+                { value: "none", label: "Không giới hạn" },
+                { value: "180", label: "3 phút" },
+                { value: "300", label: "5 phút" },
+                { value: "600", label: "10 phút" },
+              ]}
+            />
+          </div>
         </div>
       </Card>
     </aside>

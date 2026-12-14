@@ -10,10 +10,12 @@ GameStatus = Literal[
     "draw_insufficient_material",
     "draw_fifty_moves",
     "draw_repetition",
+    "timeout",
 ]
 GameResult = Literal["1-0", "0-1", "1/2-1/2"] | None
 TurnColor = Literal["white", "black"]
 GameMode = Literal["pvp", "pve"]
+MoveClassification = Literal["best", "good", "inaccuracy", "mistake", "blunder"]
 
 
 class EngineInfo(BaseModel):
@@ -42,6 +44,25 @@ class CreateGameRequest(BaseModel):
     elo: int | None = Field(default=None, ge=100, le=3500)
     depth: int | None = Field(default=None, ge=1, le=6)
     think_time_ms: int | None = Field(default=None, ge=10, le=60000)
+    time_control_seconds: int | None = Field(default=None, ge=30, le=7200)
+
+
+class TimeoutRequest(BaseModel):
+    """Request payload to mark a side as timed out."""
+
+    loser: TurnColor
+
+
+class ForkGameRequest(BaseModel):
+    """Request payload to start a new game forked from an existing game's ply."""
+
+    ply: int = Field(..., ge=0)
+    mode: GameMode | None = None
+    player_color: TurnColor | None = None
+    engine: str | None = None
+    elo: int | None = Field(default=None, ge=100, le=3500)
+    depth: int | None = Field(default=None, ge=1, le=6)
+    time_control_seconds: int | None = Field(default=None, ge=30, le=7200)
 
 
 class MoveRequest(BaseModel):
@@ -83,6 +104,7 @@ class GameStateResponse(BaseModel):
     player_color: TurnColor = "white"
     engine: str | None = None
     elo: int | None = None
+    time_control_seconds: int | None = None
     last_move: str | None = None
     san: str | None = None
     ai_move: str | None = None
@@ -96,6 +118,7 @@ class GameSummaryItem(BaseModel):
     player_color: TurnColor
     engine: str | None = None
     elo: int | None = None
+    time_control_seconds: int | None = None
     status: GameStatus
     result: GameResult
     move_count: int
@@ -113,3 +136,48 @@ class PgnResponse(BaseModel):
 
     game_id: str
     pgn: str
+
+
+class MoveReviewItem(BaseModel):
+    """Stockfish analysis for a single ply in a game."""
+
+    ply: int
+    uci: str
+    san: str
+    eval_cp: int
+    mate_in: int | None = None
+    cp_loss: int
+    classification: MoveClassification
+    best_move: str | None = None
+    best_san: str | None = None
+
+
+class GameReviewResponse(BaseModel):
+    """Full Stockfish review payload for a game."""
+
+    game_id: str
+    summary: dict[str, int]
+    moves: list[MoveReviewItem]
+
+
+class EngineStatsItem(BaseModel):
+    """Aggregated W/D/L stats for a single engine and Elo bucket."""
+
+    engine: str
+    elo: int | None = None
+    games: int
+    wins: int
+    draws: int
+    losses: int
+    win_rate: float
+
+
+class UserStatsResponse(BaseModel):
+    """Personal statistics and estimated Elo for the user."""
+
+    total_games: int
+    wins: int
+    draws: int
+    losses: int
+    estimated_elo: int
+    by_engine: list[EngineStatsItem]

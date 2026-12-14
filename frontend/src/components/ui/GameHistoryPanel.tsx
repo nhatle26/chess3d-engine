@@ -1,18 +1,31 @@
 "use client";
 
 import { useState } from "react";
+import { GameReviewPanel } from "@/components/ui/GameReviewPanel";
 import { MoveList } from "@/components/ui/MoveList";
-import { Badge, Button, Card } from "@/components/ui/primitives";
+import { StatsPanel } from "@/components/ui/StatsPanel";
+import { Badge, Button, Card, SegmentedControl } from "@/components/ui/primitives";
 import { formatDateTimeVi, formatEngineLabel, formatSavedGameResult } from "@/lib/labels";
-import type { GameStateResponse, GameSummaryItem } from "@/types/game";
+import type {
+  GameReviewResponse,
+  GameStateResponse,
+  GameSummaryItem,
+  UserStatsResponse,
+} from "@/types/game";
 
 export interface GameHistoryPanelProps {
   currentGame: GameStateResponse | null;
   savedGames: GameSummaryItem[];
   replayPly: number | null;
+  review?: GameReviewResponse | null;
+  isReviewing?: boolean;
+  stats?: UserStatsResponse | null;
   onSelectGame: (gameId: string) => void;
   onChangeReplayPly: (ply: number | null) => void;
   onExportPgn: (gameId: string) => Promise<string | null>;
+  onForkFromPly?: (ply: number) => void;
+  onAnalyzeGame?: () => void;
+  onCloseReview?: () => void;
   onNotify?: (message: string, tone: "info" | "success" | "error") => void;
 }
 
@@ -20,14 +33,21 @@ export function GameHistoryPanel({
   currentGame,
   savedGames,
   replayPly,
+  review = null,
+  isReviewing = false,
+  stats = null,
   onSelectGame,
   onChangeReplayPly,
   onExportPgn,
+  onForkFromPly,
+  onAnalyzeGame,
+  onCloseReview,
   onNotify,
 }: GameHistoryPanelProps) {
   const [pgnText, setPgnText] = useState<string | null>(null);
   const [showPgn, setShowPgn] = useState<boolean>(false);
   const [hiddenGameIds, setHiddenGameIds] = useState<string[]>([]);
+  const [historyTab, setHistoryTab] = useState<"games" | "stats">("games");
   const totalMoves = currentGame?.moves.length ?? 0;
   const activePly = replayPly ?? totalMoves;
   const visibleSavedGames = savedGames.filter(
@@ -210,7 +230,42 @@ export function GameHistoryPanel({
               Tải PGN
             </Button>
           </div>
+
+          {currentGame && totalMoves > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {replayPly !== null && onForkFromPly && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => onForkFromPly(activePly)}
+                >
+                  Đánh lại từ nước này
+                </Button>
+              )}
+              {onAnalyzeGame && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="flex-1"
+                  disabled={isReviewing}
+                  onClick={onAnalyzeGame}
+                >
+                  {isReviewing ? "Đang phân tích..." : "Phân tích (Stockfish)"}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
+
+        {review && onCloseReview && (
+          <GameReviewPanel
+            review={review}
+            activePly={replayPly}
+            onSelectPly={(ply) => onChangeReplayPly(ply)}
+            onClose={onCloseReview}
+          />
+        )}
 
         {showPgn && pgnText && (
           <pre className="mt-3 max-h-32 overflow-auto rounded border border-slate-200 bg-slate-50 p-2 font-mono text-[11px] text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
@@ -220,10 +275,23 @@ export function GameHistoryPanel({
       </Card>
 
       <Card className="p-4">
-        <h3 className="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
-          Ván đấu đã lưu
-        </h3>
-        <div className="max-h-[340px] overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950/60">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <SegmentedControl<"games" | "stats">
+            ariaLabel="Lịch sử và thống kê"
+            value={historyTab}
+            onChange={setHistoryTab}
+            className="w-full"
+            options={[
+              { value: "games", label: "Ván đã lưu" },
+              { value: "stats", label: "Thống kê" },
+            ]}
+          />
+        </div>
+
+        {historyTab === "stats" ? (
+          <StatsPanel stats={stats} />
+        ) : (
+          <div className="max-h-[340px] overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950/60">
           {visibleSavedGames.length === 0 ? (
             <p className="py-6 text-center text-xs font-medium text-slate-600 dark:text-slate-400">
               Chưa có ván nào có nước đi được lưu.
@@ -285,7 +353,8 @@ export function GameHistoryPanel({
               })}
             </ul>
           )}
-        </div>
+          </div>
+        )}
       </Card>
     </section>
   );

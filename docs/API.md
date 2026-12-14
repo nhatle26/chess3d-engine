@@ -131,3 +131,16 @@ Mọi giao tiếp giữa `frontend/` và `backend/` dùng HTTP REST + JSON (khô
 
 ## Giai đoạn 6 (Tùy chọn): Huấn luyện viên AI
 - `POST /api/games/{game_id}/analyze`: Stockfish chấm điểm thế cờ / nước đi, LLM giải thích bằng ngôn ngữ tự nhiên.
+
+### 8. Các endpoint Đợt B (Undo, Đồng hồ, Đánh lại từ nước, Game Review, Thống kê)
+
+- `POST /api/games/{game_id}/undo`
+  - Lùi 1 ply (PvP) hoặc lùi về lượt người chơi (PvE, tối đa 2 ply), trả về `GameStateResponse`.
+- `POST /api/games/{game_id}/timeout`
+  - Body: `{"loser": "white" | "black"}` → đánh dấu `status: "timeout"` và `result` (`1-0` hoặc `0-1`).
+- `POST /api/games/{game_id}/fork`
+  - Body: `{"ply": 10, "mode": "pve", "player_color": "white", "engine": "stockfish", "elo": 1500, "depth": 3, "time_control_seconds": 300}` → tạo ván mới sao chép lịch sử đến `ply`.
+- `POST /api/games/{game_id}/review`
+  - Dùng Stockfish chấm điểm từng nước đi trong ván, trả về `GameReviewResponse` (`summary`, `moves[]` với `eval_cp`, `mate_in`, `cp_loss`, `classification`, `best_move`, `best_san`).
+- `GET /api/games/stats`
+  - Trả về `UserStatsResponse` (`total_games`, `wins`, `draws`, `losses`, `estimated_elo`, `by_engine[]`).

@@ -1,0 +1,154 @@
+"use client";
+
+import { Badge, Button } from "@/components/ui/primitives";
+import type { GameReviewResponse, MoveClassification, MoveReviewItem } from "@/types/game";
+
+export interface GameReviewPanelProps {
+  review: GameReviewResponse;
+  activePly: number | null;
+  onSelectPly: (ply: number) => void;
+  onClose: () => void;
+}
+
+const CLASSIFICATION_META: Record<
+  MoveClassification,
+  { label: string; tone: "success" | "sky" | "neutral" | "warning" | "error" }
+> = {
+  best: { label: "Tốt nhất", tone: "success" },
+  good: { label: "Hay", tone: "sky" },
+  inaccuracy: { label: "Chưa chuẩn", tone: "neutral" },
+  mistake: { label: "Sai lầm", tone: "warning" },
+  blunder: { label: "Nghiêm trọng", tone: "error" },
+};
+
+function formatEvalLabel(item: MoveReviewItem): string {
+  if (item.mate_in !== null) {
+    return item.mate_in > 0 ? `+M${item.mate_in}` : `-M${Math.abs(item.mate_in)}`;
+  }
+  const pawns = (item.eval_cp / 100).toFixed(2);
+  return item.eval_cp >= 0 ? `+${pawns}` : pawns;
+}
+
+export function GameReviewPanel({
+  review,
+  activePly,
+  onSelectPly,
+  onClose,
+}: GameReviewPanelProps) {
+  const moves = review.moves;
+  if (moves.length === 0) {
+    return null;
+  }
+
+  const width = 320;
+  const height = 84;
+  const midY = height / 2;
+  const maxCp = 600;
+
+  const points = moves
+    .map((m, idx) => {
+      const x = moves.length === 1 ? width / 2 : (idx / (moves.length - 1)) * width;
+      const clamped = Math.max(-maxCp, Math.min(maxCp, m.eval_cp));
+      const y = midY - (clamped / maxCp) * (midY - 6);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+
+  const areaPoints = `0,${midY} ${points} ${width},${midY}`;
+  const selectedIndex =
+    activePly !== null && activePly >= 1 && activePly <= moves.length
+      ? activePly - 1
+      : moves.length - 1;
+  const selectedMove = moves[selectedIndex];
+  const selectedMeta = CLASSIFICATION_META[selectedMove.classification];
+
+  return (
+    <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/70">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+          Phân tích Stockfish
+        </span>
+        <Button variant="ghost" size="sm" onClick={onClose} aria-label="Đóng phân tích">
+          Đóng
+        </Button>
+      </div>
+
+      <div className="mb-2 flex flex-wrap gap-1.5 text-[11px]">
+        <Badge tone="success">Tốt nhất: {review.summary.best ?? 0}</Badge>
+        <Badge tone="warning">Sai lầm: {review.summary.mistake ?? 0}</Badge>
+        <Badge tone="error">Nghiêm trọng: {review.summary.blunder ?? 0}</Badge>
+      </div>
+
+      <div className="relative overflow-hidden rounded border border-slate-200 bg-slate-900/95 p-1 dark:border-slate-800">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="h-20 w-full"
+          role="img"
+          aria-label="Biểu đồ ưu thế từng nước đi"
+        >
+          <line
+            x1={0}
+            y1={midY}
+            x2={width}
+            y2={midY}
+            stroke="rgba(148,163,184,0.35)"
+            strokeDasharray="3 3"
+          />
+          <polygon points={areaPoints} fill="rgba(56,189,248,0.18)" />
+          <polyline
+            fill="none"
+            stroke="#38bdf8"
+            strokeWidth="2"
+            points={points}
+          />
+          {moves.map((m, idx) => {
+            const x = moves.length === 1 ? width / 2 : (idx / (moves.length - 1)) * width;
+            const clamped = Math.max(-maxCp, Math.min(maxCp, m.eval_cp));
+            const y = midY - (clamped / maxCp) * (midY - 6);
+            const isActive = idx === selectedIndex;
+            const dotColor =
+              m.classification === "blunder"
+                ? "#f43f5e"
+                : m.classification === "mistake"
+                  ? "#f59e0b"
+                  : isActive
+                    ? "#ffffff"
+                    : "#38bdf8";
+            return (
+              <circle
+                key={m.ply}
+                cx={x}
+                cy={y}
+                r={isActive ? 4 : 2.2}
+                fill={dotColor}
+                className="cursor-pointer"
+                onClick={() => onSelectPly(m.ply)}
+              />
+            );
+          })}
+        </svg>
+      </div>
+
+      <div className="mt-2.5 flex flex-col gap-1 rounded border border-slate-200 bg-white px-2.5 py-2 text-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+            Nước {Math.ceil(selectedMove.ply / 2)}.{selectedMove.ply % 2 === 1 ? "" : ".."}{" "}
+            {selectedMove.san}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="font-mono text-xs font-medium text-slate-600 dark:text-slate-300">
+              {formatEvalLabel(selectedMove)}
+            </span>
+            <Badge tone={selectedMeta.tone}>{selectedMeta.label}</Badge>
+          </div>
+        </div>
+        {selectedMove.best_san && selectedMove.classification !== "best" && (
+          <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+            Gợi ý tốt nhất: <strong className="text-sky-600 dark:text-sky-400">{selectedMove.best_san}</strong>{" "}
+            (mất {(selectedMove.cp_loss / 100).toFixed(2)} điểm)
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

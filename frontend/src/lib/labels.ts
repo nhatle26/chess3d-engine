@@ -7,6 +7,7 @@ export const STATUS_LABELS: Record<GameStatus, string> = {
   draw_insufficient_material: "Hòa — Thiếu lực lượng",
   draw_fifty_moves: "Hòa — Luật 50 nước",
   draw_repetition: "Hòa — Lặp 3 lần",
+  timeout: "Hết giờ",
 };
 
 export function formatEngineLabel(engine: string | null | undefined, elo?: number | null): string {
@@ -27,7 +28,18 @@ export function formatGameOutcomeTitle(game: GameStateResponse): string {
     const winner = game.result === "1-0" ? "Trắng thắng" : "Đen thắng";
     return `${winner} — Chiếu hết`;
   }
+  if (game.status === "timeout") {
+    const winner = game.result === "1-0" ? "Trắng thắng" : "Đen thắng";
+    return `${winner} — Hết giờ`;
+  }
   return STATUS_LABELS[game.status];
+}
+
+export function formatClockTime(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
 export function formatSavedGameResult(item: GameSummaryItem): {

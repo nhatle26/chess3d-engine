@@ -7,7 +7,7 @@ Web cờ vua đấu với máy: giao diện **2D** (`react-chessboard`) & **3D**
 - **Đấu với máy (PvE) & 2 người cùng máy (PvP)**:
   - **Stockfish 17**: Chỉnh độ khó theo `UCI_Elo` (`1320–3190`).
   - **MinimaxEngine (tự viết)**: Alpha-Beta pruning + Move Ordering (MVV-LVA), chọn độ sâu (`1–4`).
-- **Lưu ván & Tài khoản**: Đăng ký/đăng nhập (Argon2 + JWT), lưu ván vào PostgreSQL, xem lại từng nước đi và tải file **PGN**.
+- **Lưu ván, Game Review & Thống kê**: Đăng ký/đăng nhập (Argon2 + JWT), lưu ván vào PostgreSQL, xem lại từng nước đi, tải **PGN**, đi lại (**Undo**), **đồng hồ tính giờ** (3/5/10 phút), **đánh lại từ nước bất kỳ**, phân tích **Stockfish Game Review** (biểu đồ ưu thế, Blunder/Mistake) và **thống kê cá nhân + Elo ước lượng**.
 - **Giai đoạn 5 (ML & Elo)**: Đã có skeleton + test TDD trong `engine/ml/` và `engine/eval/` để tự hoàn thiện.
 
 ## Yêu cầu
@@ -49,7 +49,7 @@ npm run dev
 
 ## Test & Lint
 ```bash
-# Backend (18 tests)
+# Backend (24 tests)
 cd backend && uv run pytest -v && uv run ruff check .
 
 # Engine (Stockfish + Minimax + ML/Eval TDD)
@@ -57,7 +57,7 @@ cd engine && uv sync --extra dev
 uv run pytest tests/test_stockfish_engine.py tests/test_minimax_engine.py -v
 uv run ruff check .
 
-# Frontend (18 tests)
+# Frontend (29 tests)
 cd frontend && npm test && npm run lint && npm run typecheck
 ```
 

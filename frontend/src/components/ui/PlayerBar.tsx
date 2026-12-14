@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/primitives";
+import { formatClockTime } from "@/lib/labels";
 import type { TurnColor } from "@/types/game";
 
 export interface PlayerBarProps {
@@ -12,6 +13,7 @@ export interface PlayerBarProps {
   isAiTurn: boolean;
   isAiThinking: boolean;
   isPve: boolean;
+  timeRemainingSeconds?: number | null;
 }
 
 export function PlayerBar({
@@ -23,6 +25,7 @@ export function PlayerBar({
   isAiTurn,
   isAiThinking,
   isPve,
+  timeRemainingSeconds = null,
 }: PlayerBarProps) {
   const turnLabel = !isPve
     ? "Tới lượt"
@@ -57,9 +60,25 @@ export function PlayerBar({
         )}
       </div>
 
-      {isActiveTurn && (
-        <Badge tone={isAiTurn && isAiThinking ? "warning" : "sky"}>{turnLabel}</Badge>
-      )}
+      <div className="flex items-center gap-2">
+        {timeRemainingSeconds !== null && (
+          <span
+            aria-label={`Thời gian còn lại của ${color === "white" ? "Trắng" : "Đen"}`}
+            className={`rounded-md border px-2 py-0.5 font-mono text-xs font-semibold ${
+              isActiveTurn && timeRemainingSeconds <= 30
+                ? "border-rose-300 bg-rose-100 text-rose-800 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-300"
+                : isActiveTurn
+                  ? "border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-500/40 dark:bg-sky-500/15 dark:text-sky-200"
+                  : "border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            }`}
+          >
+            {formatClockTime(timeRemainingSeconds)}
+          </span>
+        )}
+        {isActiveTurn && (
+          <Badge tone={isAiTurn && isAiThinking ? "warning" : "sky"}>{turnLabel}</Badge>
+        )}
+      </div>
     </div>
   );
 }

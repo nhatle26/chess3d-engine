@@ -1,6 +1,6 @@
 from collections.abc import Generator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -54,10 +54,26 @@ def get_session_factory() -> sessionmaker[Session]:
 
 
 def init_db() -> None:
-    """Create database tables if they do not exist."""
+    """Create database tables if they do not exist and apply lightweight column additions."""
     import app.models.chess_models  # noqa: F401
 
-    Base.metadata.create_all(bind=get_engine())
+    engine = get_engine()
+    Base.metadata.create_all(bind=engine)
+    _ensure_columns(engine)
+
+
+def _ensure_columns(engine: Engine) -> None:
+    """Add new nullable columns to existing tables without requiring Alembic."""
+    dialect = engine.dialect.name
+    with engine.begin() as conn:
+        if dialect == "postgresql":
+            conn.execute(
+                text("ALTER TABLE games ADD COLUMN IF NOT EXISTS time_control_seconds INTEGER")
+            )
+        elif dialect == "sqlite":
+            cols = {row[1] for row in conn.execute(text("PRAGMA table_info(games)")).fetchall()}
+            if "time_control_seconds" not in cols:
+                conn.execute(text("ALTER TABLE games ADD COLUMN time_control_seconds INTEGER"))
 
 
 def get_db() -> Generator[Session]:

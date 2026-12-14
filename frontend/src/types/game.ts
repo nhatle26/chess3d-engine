@@ -4,7 +4,8 @@ export type GameStatus =
   | "stalemate"
   | "draw_insufficient_material"
   | "draw_fifty_moves"
-  | "draw_repetition";
+  | "draw_repetition"
+  | "timeout";
 
 export type GameResult = "1-0" | "0-1" | "1/2-1/2" | null;
 
@@ -55,6 +56,7 @@ export interface GameStateResponse {
   player_color: TurnColor;
   engine: string | null;
   elo: number | null;
+  time_control_seconds?: number | null;
   last_move: string | null;
   san: string | null;
   ai_move: string | null;
@@ -66,6 +68,7 @@ export interface GameSummaryItem {
   player_color: TurnColor;
   engine: string | null;
   elo: number | null;
+  time_control_seconds?: number | null;
   status: GameStatus;
   result: GameResult;
   move_count: number;
@@ -89,6 +92,17 @@ export interface CreateGamePayload {
   elo?: number | null;
   depth?: number | null;
   think_time_ms?: number | null;
+  time_control_seconds?: number | null;
+}
+
+export interface ForkGamePayload {
+  ply: number;
+  mode?: GameMode;
+  player_color?: TurnColor;
+  engine?: string;
+  elo?: number | null;
+  depth?: number | null;
+  time_control_seconds?: number | null;
 }
 
 export interface AiMovePayload {
@@ -104,4 +118,44 @@ export interface GameConfig {
   engine: string;
   elo: number;
   depth: number;
+  timeControlSeconds: number | null;
+}
+
+export type MoveClassification = "best" | "good" | "inaccuracy" | "mistake" | "blunder";
+
+export interface MoveReviewItem {
+  ply: number;
+  uci: string;
+  san: string;
+  eval_cp: number;
+  mate_in: number | null;
+  cp_loss: number;
+  classification: MoveClassification;
+  best_move: string | null;
+  best_san: string | null;
+}
+
+export interface GameReviewResponse {
+  game_id: string;
+  summary: Record<string, number>;
+  moves: MoveReviewItem[];
+}
+
+export interface EngineStatsItem {
+  engine: string;
+  elo: number | null;
+  games: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  win_rate: number;
+}
+
+export interface UserStatsResponse {
+  total_games: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  estimated_elo: number;
+  by_engine: EngineStatsItem[];
 }

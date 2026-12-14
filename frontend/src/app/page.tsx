@@ -83,6 +83,11 @@ export default function HomePage() {
     pendingResumeGame,
     engines,
     savedGames,
+    stats,
+    review,
+    isReviewing,
+    whiteTimeLeft,
+    blackTimeLeft,
     config,
     replayPly,
     isLoading,
@@ -96,6 +101,11 @@ export default function HomePage() {
     confirmResumePendingGame,
     discardPendingResumeGame,
     submitMove,
+    undoLastMove,
+    forkFromPly,
+    analyzeCurrentGame,
+    clearReview,
+    refreshStats,
     refreshSavedGames,
     openSavedGame,
     setReplayPly,
@@ -241,12 +251,23 @@ export default function HomePage() {
           ? "Tài khoản"
           : "";
 
+  const canUndo =
+    game !== null &&
+    game.moves.length > 0 &&
+    replayPly === null &&
+    !isLoading &&
+    !isSubmitting &&
+    !isAiThinking;
+
   const drawerContent =
     activeDrawer === "history" ? (
       <GameHistoryPanel
         currentGame={game}
         savedGames={savedGames}
         replayPly={replayPly}
+        review={review}
+        isReviewing={isReviewing}
+        stats={stats}
         onSelectGame={(gameId) => {
           setDismissedEndOverlayGameId(null);
           setActiveDrawer(null);
@@ -254,6 +275,15 @@ export default function HomePage() {
         }}
         onChangeReplayPly={setReplayPly}
         onExportPgn={exportPgn}
+        onForkFromPly={(ply) => {
+          setDismissedEndOverlayGameId(null);
+          setActiveDrawer(null);
+          void forkFromPly(ply);
+        }}
+        onAnalyzeGame={() => {
+          void analyzeCurrentGame();
+        }}
+        onCloseReview={clearReview}
         onNotify={(msg, tone) => reportError(msg, tone)}
       />
     ) : activeDrawer === "settings" ? (
@@ -264,6 +294,7 @@ export default function HomePage() {
         isLoading={isLoading}
         isSubmitting={isSubmitting}
         isAiThinking={isAiThinking}
+        canUndo={canUndo}
         onUpdateConfig={updateConfig}
         onNewGame={(override) => {
           setDismissedEndOverlayGameId(null);
@@ -276,6 +307,9 @@ export default function HomePage() {
           } else {
             setConfirmStopOpen(true);
           }
+        }}
+        onUndo={() => {
+          void undoLastMove();
         }}
       />
     ) : activeDrawer === "auth" ? (
@@ -290,20 +324,20 @@ export default function HomePage() {
           onLogin={async (u, p) => {
             const ok = await login(u, p);
             if (ok) {
-              await refreshSavedGames();
+              await Promise.all([refreshSavedGames(), refreshStats()]);
             }
             return ok;
           }}
           onRegister={async (u, p) => {
             const ok = await register(u, p);
             if (ok) {
-              await refreshSavedGames();
+              await Promise.all([refreshSavedGames(), refreshStats()]);
             }
             return ok;
           }}
           onLogout={() => {
             logout();
-            void refreshSavedGames();
+            void Promise.all([refreshSavedGames(), refreshStats()]);
           }}
           onClearAuthError={clearAuthError}
         />
@@ -428,6 +462,7 @@ export default function HomePage() {
           isAi: Boolean(isPve),
           isAiThinking,
           isPve: Boolean(isPve),
+          timeRemainingSeconds: topTurnColor === "white" ? whiteTimeLeft : blackTimeLeft,
         }}
         bottomPlayer={{
           color: bottomTurnColor,
@@ -439,6 +474,7 @@ export default function HomePage() {
           isAi: false,
           isAiThinking: false,
           isPve: Boolean(isPve),
+          timeRemainingSeconds: bottomTurnColor === "white" ? whiteTimeLeft : blackTimeLeft,
         }}
         viewMode={viewMode}
         onChangeViewMode={setViewMode}
@@ -457,6 +493,11 @@ export default function HomePage() {
         isReplayMode={replayPly !== null}
         hasOngoingGame={game !== null && game.status === "ongoing"}
         username={user?.username ?? null}
+        estimatedElo={stats?.estimated_elo ?? null}
+        canUndo={canUndo}
+        onUndo={() => {
+          void undoLastMove();
+        }}
         activeDrawer={activeDrawer}
         onChangeDrawer={setActiveDrawer}
         drawerTitle={drawerTitle}

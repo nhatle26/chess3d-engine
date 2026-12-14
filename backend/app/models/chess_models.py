@@ -42,6 +42,7 @@ class GameModel(Base):
     elo: Mapped[int | None] = mapped_column(Integer, nullable=True)
     depth: Mapped[int | None] = mapped_column(Integer, nullable=True)
     think_time_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=1000)
+    time_control_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="ongoing")
     result: Mapped[str | None] = mapped_column(String(16), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
