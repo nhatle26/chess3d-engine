@@ -54,7 +54,7 @@ describe("Batch B UI components", () => {
       />,
     );
 
-    expect(screen.getByText("?? Nghiêm trọng: 1")).toBeDefined();
+    expect(screen.getByText("Nghiêm trọng")).toBeDefined();
     expect(screen.getByText("+3.10")).toBeDefined();
     expect(screen.getByText("e5")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Đóng phân tích" }));

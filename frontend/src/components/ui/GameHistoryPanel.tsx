@@ -198,7 +198,7 @@ export function GameHistoryPanel({
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 rounded-md border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-800 transition-all hover:bg-slate-200 dark:border-slate-700/60 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="h-7 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:bg-slate-800"
               disabled={!currentGame}
               onClick={() => {
                 void handleTogglePgn();
@@ -209,7 +209,7 @@ export function GameHistoryPanel({
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 rounded-md border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-800 transition-all hover:bg-slate-200 dark:border-slate-700/60 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="h-7 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:bg-slate-800"
               disabled={!currentGame}
               onClick={() => {
                 void handleCopyPgn();
@@ -220,7 +220,7 @@ export function GameHistoryPanel({
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 rounded-md border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-800 transition-all hover:bg-slate-200 dark:border-slate-700/60 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="h-7 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:bg-slate-800"
               disabled={!currentGame}
               aria-label="Tải tệp PGN"
               title="Tải tệp PGN"
@@ -233,7 +233,7 @@ export function GameHistoryPanel({
           </div>
 
           {currentGame && totalMoves > 0 && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
               {replayPly !== null && onForkFromPly && (
                 <Button
                   variant="secondary"
@@ -241,18 +241,18 @@ export function GameHistoryPanel({
                   className="flex-1"
                   onClick={() => onForkFromPly(activePly)}
                 >
-                  Đánh lại từ nước này
+                  Đánh lại từ đây
                 </Button>
               )}
               {onAnalyzeGame && (
                 <Button
-                  variant="secondary"
+                  variant="primary"
                   size="sm"
                   className="flex-1"
                   disabled={isReviewing}
                   onClick={onAnalyzeGame}
                 >
-                  {isReviewing ? "Đang phân tích..." : "Phân tích (Stockfish)"}
+                  {isReviewing ? "Đang phân tích..." : "Phân tích Stockfish"}
                 </Button>
               )}
             </div>

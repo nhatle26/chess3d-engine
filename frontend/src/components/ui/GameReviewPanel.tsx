@@ -75,18 +75,36 @@ export function GameReviewPanel({
         </Button>
       </div>
 
-      <div className="mb-2 flex flex-wrap gap-1.5 text-[11px]">
-        {(review.summary.brilliant ?? 0) > 0 && (
-          <Badge tone="sky">!! Thiên tài: {review.summary.brilliant}</Badge>
-        )}
-        {(review.summary.great ?? 0) > 0 && (
-          <Badge tone="sky">! Tuyệt vời: {review.summary.great}</Badge>
-        )}
-        <Badge tone="success">★ Tốt nhất: {review.summary.best ?? 0}</Badge>
-        <Badge tone="sky">✓ Hay: {review.summary.good ?? 0}</Badge>
-        <Badge tone="neutral">?! Thiếu chính xác: {review.summary.inaccuracy ?? 0}</Badge>
-        <Badge tone="warning">? Sai lầm: {review.summary.mistake ?? 0}</Badge>
-        <Badge tone="error">?? Nghiêm trọng: {review.summary.blunder ?? 0}</Badge>
+      <div className="mb-2.5 grid grid-cols-2 gap-1.5 rounded-lg border border-slate-200 bg-white p-2 text-[11px] dark:border-slate-800 dark:bg-slate-900">
+        {(
+          [
+            ["brilliant", "text-cyan-500 dark:text-cyan-400"],
+            ["great", "text-blue-500 dark:text-blue-400"],
+            ["best", "text-emerald-600 dark:text-emerald-400"],
+            ["good", "text-teal-600 dark:text-teal-400"],
+            ["inaccuracy", "text-amber-600 dark:text-amber-400"],
+            ["mistake", "text-orange-600 dark:text-orange-400"],
+            ["blunder", "text-rose-600 dark:text-rose-400"],
+          ] as const
+        ).map(([key, colorClass]) => {
+          const count = review.summary[key] ?? 0;
+          if ((key === "brilliant" || key === "great") && count === 0) {
+            return null;
+          }
+          const meta = CLASSIFICATION_META[key];
+          return (
+            <div
+              key={key}
+              className="flex items-center justify-between rounded bg-slate-50 px-2 py-1 dark:bg-slate-950/70"
+            >
+              <span className="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
+                <span className={`font-extrabold ${colorClass}`}>{meta.symbol}</span>
+                <span>{meta.label}</span>
+              </span>
+              <span className="font-mono font-bold text-slate-900 dark:text-slate-100">{count}</span>
+            </div>
+          );
+        })}
       </div>
 
       <div className="relative overflow-hidden rounded border border-slate-200 bg-slate-900/95 p-1 dark:border-slate-800">
