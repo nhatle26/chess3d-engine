@@ -269,7 +269,7 @@ export default function HomePage() {
       ? replayPly === 0
         ? { eval_cp: 0, mate_in: null }
         : (activeReviewMove ?? review.moves[review.moves.length - 1])
-      : null;
+      : { eval_cp: material.whiteAdvantage * 100, mate_in: null };
 
   const canUndo =
     game !== null &&
