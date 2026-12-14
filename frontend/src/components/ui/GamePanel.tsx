@@ -180,8 +180,8 @@ export function GamePanel({
         )}
       </Card>
 
-      <Card className="p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <Card className="p-5 dark:bg-slate-900/60">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               {isOngoing ? "Cài đặt ván mới" : "Cài đặt trận đấu"}
@@ -196,24 +196,30 @@ export function GamePanel({
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 text-sm">
-          <SegmentedControl<GameMode>
-            ariaLabel="Chế độ chơi"
-            disabled={isSettingsLocked}
-            value={config.mode}
-            onChange={(modeOption) => onUpdateConfig({ mode: modeOption })}
-            options={[
-              { value: "pve", label: "Đấu với máy" },
-              { value: "pvp", label: "2 người" },
-            ]}
-          />
+        <div className="space-y-5 text-sm">
+          <div>
+            <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+              Chế độ chơi
+            </span>
+            <SegmentedControl<GameMode>
+              ariaLabel="Chế độ chơi"
+              className="w-full"
+              disabled={isSettingsLocked}
+              value={config.mode}
+              onChange={(modeOption) => onUpdateConfig({ mode: modeOption })}
+              options={[
+                { value: "pve", label: "Đấu với máy" },
+                { value: "pvp", label: "2 người" },
+              ]}
+            />
+          </div>
 
           {config.mode === "pve" && (
             <>
-              <div className="flex flex-col gap-1">
+              <div>
                 <label
                   htmlFor="engine-select"
-                  className="text-xs font-medium text-slate-600 dark:text-slate-400"
+                  className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400"
                 >
                   Engine AI
                 </label>
@@ -222,7 +228,7 @@ export function GamePanel({
                   disabled={isSettingsLocked}
                   value={config.engine}
                   onChange={(e) => onUpdateConfig({ engine: e.target.value })}
-                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:disabled:bg-slate-900 dark:disabled:text-slate-400"
+                  className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:disabled:bg-slate-900 dark:disabled:text-slate-400"
                 >
                   {engines.length === 0 ? (
                     <option value={config.engine}>{config.engine}</option>
@@ -236,22 +242,33 @@ export function GamePanel({
                 </select>
               </div>
 
-              <SegmentedControl<TurnColor>
-                ariaLabel="Màu quân người chơi"
-                disabled={isSettingsLocked}
-                value={config.playerColor}
-                onChange={(color) => onUpdateConfig({ playerColor: color })}
-                options={[
-                  { value: "white", label: "Cầm Trắng" },
-                  { value: "black", label: "Cầm Đen" },
-                ]}
-              />
+              <div>
+                <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                  Màu quân
+                </span>
+                <SegmentedControl<TurnColor>
+                  ariaLabel="Màu quân người chơi"
+                  className="w-full"
+                  disabled={isSettingsLocked}
+                  value={config.playerColor}
+                  onChange={(color) => onUpdateConfig({ playerColor: color })}
+                  options={[
+                    { value: "white", label: "Cầm Trắng" },
+                    { value: "black", label: "Cầm Đen" },
+                  ]}
+                />
+              </div>
 
               {selectedEngine?.supports_elo ? (
-                <div className="flex flex-col gap-1">
-                  <div className="flex justify-between text-xs font-medium text-slate-600 dark:text-slate-400">
-                    <label htmlFor="elo-slider">Độ khó (Elo)</label>
-                    <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <label
+                      htmlFor="elo-slider"
+                      className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400"
+                    >
+                      Độ khó (Elo)
+                    </label>
+                    <span className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
                       {config.elo}
                     </span>
                   </div>
@@ -264,7 +281,7 @@ export function GamePanel({
                     step={50}
                     value={config.elo}
                     onChange={(e) => onUpdateConfig({ elo: Number(e.target.value) })}
-                    className="accent-sky-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="w-full cursor-pointer accent-sky-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-60"
                   />
                   <div className="mt-1 flex justify-between font-mono text-xs font-medium text-slate-600 dark:text-slate-400">
                     <span>{eloMin}</span>
@@ -272,10 +289,15 @@ export function GamePanel({
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col gap-1">
-                  <div className="flex justify-between text-xs font-medium text-slate-600 dark:text-slate-400">
-                    <label htmlFor="depth-slider">Độ sâu Minimax</label>
-                    <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <label
+                      htmlFor="depth-slider"
+                      className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400"
+                    >
+                      Độ sâu Minimax
+                    </label>
+                    <span className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
                       {config.depth}
                     </span>
                   </div>

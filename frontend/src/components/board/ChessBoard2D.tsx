@@ -12,6 +12,8 @@ export interface ChessBoard2DProps {
   isCheck?: boolean;
   lastMove?: string | null;
   legalMoves?: string[];
+  showNotation?: boolean;
+  immersive?: boolean;
   disabled?: boolean;
   onMove: (uciMove: string) => void;
   onIllegalMove?: (uciMove: string) => void;
@@ -128,6 +130,8 @@ export function ChessBoard2D({
   isCheck = false,
   lastMove = null,
   legalMoves = [],
+  showNotation = true,
+  immersive = false,
   disabled = false,
   onMove,
   onIllegalMove,
@@ -197,15 +201,19 @@ export function ChessBoard2D({
     legalTargets,
   );
 
+  const containerClass = immersive
+    ? "relative aspect-square w-[min(74vh,88vw)] max-w-[760px] overflow-hidden rounded-2xl border-4 border-amber-950/80 shadow-[0_24px_80px_rgba(0,0,0,0.65)] dark:border-stone-800"
+    : "relative w-full max-w-[min(78vh,820px)] overflow-hidden rounded-xl border border-slate-300 shadow-2xl dark:border-slate-700/80";
+
   return (
-    <div className="relative w-full max-w-[min(78vh,820px)] overflow-hidden rounded-xl border border-slate-300 shadow-2xl dark:border-slate-700/80">
+    <div className={containerClass}>
       <Chessboard
         options={{
           id: "chess-ai-2d-board",
           position: fen,
           boardOrientation,
           allowDragging: !disabled && !pendingPromotion,
-          showNotation: true,
+          showNotation,
           animationDurationInMs: 180,
           squareStyles,
           darkSquareStyle: { backgroundColor: "#769656" },

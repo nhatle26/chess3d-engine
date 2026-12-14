@@ -68,7 +68,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className={`inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-900 ${className}`}
+      className={`inline-flex rounded-lg border border-slate-300 bg-slate-100 p-1 dark:border-slate-700/50 dark:bg-slate-800/90 ${className}`}
     >
       {options.map((opt) => {
         const active = opt.value === value;
@@ -78,10 +78,10 @@ export function SegmentedControl<T extends string>({
             type="button"
             disabled={disabled}
             onClick={() => onChange(opt.value)}
-            className={`flex-1 cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed ${
+            className={`flex-1 cursor-pointer rounded-md px-3 py-1 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed ${
               active
-                ? "bg-blue-600 text-white shadow-sm disabled:bg-blue-600/60 disabled:text-slate-100/90"
-                : "font-medium text-slate-600 hover:text-slate-950 disabled:text-slate-400 dark:text-slate-400 dark:hover:text-slate-200 dark:disabled:text-slate-500"
+                ? "bg-blue-600 font-semibold text-white shadow-sm disabled:bg-blue-600/60 disabled:text-slate-100/90"
+                : "font-medium text-slate-600 hover:text-slate-950 disabled:text-slate-400 dark:text-slate-400 dark:hover:text-white dark:disabled:text-slate-500"
             }`}
           >
             {opt.label}
@@ -112,10 +112,10 @@ export type BadgeTone = "neutral" | "sky" | "success" | "warning" | "error";
 
 const BADGE_CLASSES: Record<BadgeTone, string> = {
   neutral: "bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200",
-  sky: "bg-sky-100 text-sky-900 dark:bg-sky-900/50 dark:text-sky-200",
-  success: "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-200",
+  sky: "border border-sky-200 bg-sky-100 text-sky-900 dark:border-sky-700/60 dark:bg-sky-900/70 dark:text-sky-100",
+  success: "border border-emerald-200 bg-emerald-100 text-emerald-900 dark:border-emerald-700/60 dark:bg-emerald-900/60 dark:text-emerald-100",
   warning:
-    "border border-amber-200 bg-amber-100/80 font-semibold text-amber-950 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400",
+    "border border-amber-200 bg-amber-100/80 font-semibold text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/20 dark:text-amber-200",
   error: "bg-rose-100 text-rose-900 dark:bg-rose-900/50 dark:text-rose-200",
 };
 

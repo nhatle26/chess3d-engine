@@ -6,11 +6,10 @@ import { BoardEndOverlay } from "@/components/board/BoardEndOverlay";
 import { ChessBoard2D } from "@/components/board/ChessBoard2D";
 import { AuthBar } from "@/components/ui/AuthBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { FloatingHud, type HudDrawer } from "@/components/ui/FloatingHud";
 import { GameHistoryPanel } from "@/components/ui/GameHistoryPanel";
 import { GamePanel } from "@/components/ui/GamePanel";
-import { PlayerBar } from "@/components/ui/PlayerBar";
 import { ToastBanner } from "@/components/ui/ToastBanner";
-import { Badge, Button, SegmentedControl } from "@/components/ui/primitives";
 import { useAuth } from "@/hooks/useAuth";
 import { useChessGame } from "@/hooks/useChessGame";
 import { computeMaterialFromFen } from "@/lib/chessMaterial";
@@ -21,7 +20,7 @@ const ChessBoard3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex aspect-square w-full max-w-[min(78vh,820px)] items-center justify-center rounded-xl border border-slate-300 bg-slate-200 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+      <div className="flex h-full w-full items-center justify-center bg-slate-200 text-sm text-slate-600 dark:bg-slate-900 dark:text-slate-400">
         Đang tải bàn cờ 3D...
       </div>
     ),
@@ -59,6 +58,10 @@ function getServerThemeSnapshot(): "dark" | "light" {
 
 export default function HomePage() {
   const [viewMode, setViewMode] = useState<"2d" | "3d">("2d");
+  const [showCoordinates, setShowCoordinates] = useState<boolean>(true);
+  const [manualFlip, setManualFlip] = useState<boolean>(false);
+  const [cameraAngleStep, setCameraAngleStep] = useState<number>(0);
+  const [activeDrawer, setActiveDrawer] = useState<HudDrawer>(null);
   const theme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
   const [dismissedEndOverlayGameId, setDismissedEndOverlayGameId] = useState<string | null>(null);
   const [confirmStopOpen, setConfirmStopOpen] = useState<boolean>(false);
@@ -171,13 +174,19 @@ export default function HomePage() {
     game.status !== "ongoing" ||
     (game.mode === "pve" && game.turn !== game.player_color);
 
-  const boardOrientation = game
+  const baseOrientation = game
     ? game.mode === "pve"
       ? game.player_color
       : "white"
     : config.mode === "pve"
       ? config.playerColor
       : "white";
+
+  const boardOrientation = manualFlip
+    ? baseOrientation === "white"
+      ? "black"
+      : "white"
+    : baseOrientation;
 
   const activeLegalMoves = replayPly === null ? (game?.legal_moves ?? []) : [];
 
@@ -211,8 +220,98 @@ export default function HomePage() {
     replayPly === null &&
     dismissedEndOverlayGameId !== game.game_id;
 
+  const topSubtitle = isPve
+    ? game
+      ? `AI · ${game.turn === topTurnColor ? "Đang giữ lượt" : "Chờ lượt"}`
+      : "Sẵn sàng"
+    : topTurnColor === "white"
+      ? "Quân Trắng"
+      : "Quân Đen";
+
+  const bottomSubtitle = isPve
+    ? `${bottomTurnColor === "white" ? "Quân Trắng" : "Quân Đen"} · ${totalMoves} nước`
+    : `${bottomTurnColor === "white" ? "Quân Trắng" : "Quân Đen"} · ${totalMoves} nước`;
+
+  const drawerTitle =
+    activeDrawer === "history"
+      ? "Lịch sử & Nước đi"
+      : activeDrawer === "settings"
+        ? "Cài đặt ván đấu"
+        : activeDrawer === "auth"
+          ? "Tài khoản"
+          : "";
+
+  const drawerContent =
+    activeDrawer === "history" ? (
+      <GameHistoryPanel
+        currentGame={game}
+        savedGames={savedGames}
+        replayPly={replayPly}
+        onSelectGame={(gameId) => {
+          setDismissedEndOverlayGameId(null);
+          setActiveDrawer(null);
+          void openSavedGame(gameId);
+        }}
+        onChangeReplayPly={setReplayPly}
+        onExportPgn={exportPgn}
+        onNotify={(msg, tone) => reportError(msg, tone)}
+      />
+    ) : activeDrawer === "settings" ? (
+      <GamePanel
+        game={game}
+        engines={engines}
+        config={config}
+        isLoading={isLoading}
+        isSubmitting={isSubmitting}
+        isAiThinking={isAiThinking}
+        onUpdateConfig={updateConfig}
+        onNewGame={(override) => {
+          setDismissedEndOverlayGameId(null);
+          setActiveDrawer(null);
+          void startNewGame(override);
+        }}
+        onRequestStopGame={() => {
+          if (game && game.moves.length === 0) {
+            abandonCurrentGame();
+          } else {
+            setConfirmStopOpen(true);
+          }
+        }}
+      />
+    ) : activeDrawer === "auth" ? (
+      <div className="flex flex-col gap-3">
+        <p className="text-xs text-slate-600 dark:text-slate-400">
+          Đăng nhập để lưu lịch sử ván đấu và xem lại trên nhiều thiết bị.
+        </p>
+        <AuthBar
+          user={user}
+          isAuthLoading={isAuthLoading}
+          authError={authError}
+          onLogin={async (u, p) => {
+            const ok = await login(u, p);
+            if (ok) {
+              await refreshSavedGames();
+            }
+            return ok;
+          }}
+          onRegister={async (u, p) => {
+            const ok = await register(u, p);
+            if (ok) {
+              await refreshSavedGames();
+            }
+            return ok;
+          }}
+          onLogout={() => {
+            logout();
+            void refreshSavedGames();
+          }}
+          onClearAuthError={clearAuthError}
+        />
+      </div>
+    ) : null;
+
   return (
-    <main className="flex min-h-screen w-full flex-col px-3 py-4 sm:px-6 lg:px-8">
+    <main className="relative flex h-screen w-screen flex-col items-center justify-center overflow-hidden bg-slate-200 dark:bg-slate-950">
       <ToastBanner message={error} tone={toastTone} onDismiss={clearError} />
 
       <ConfirmDialog
@@ -238,134 +337,71 @@ export default function HomePage() {
         onCancel={() => setConfirmStopOpen(false)}
       />
 
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-300 pb-3 dark:border-slate-800">
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-50">
-            Chess AI
-          </h1>
-          <Badge tone="neutral" className="hidden sm:inline-flex">
-            2D / 3D · Stockfish 17 &amp; Minimax
-          </Badge>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2.5 border-r border-slate-300 pr-3 dark:border-slate-700/60">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={toggleTheme}
-              aria-label={theme === "dark" ? "Chuyển sang nền sáng" : "Chuyển sang nền tối"}
-              title={theme === "dark" ? "Chuyển sang nền sáng" : "Chuyển sang nền tối"}
-            >
-              {theme === "dark" ? "☀" : "☾"}
-            </Button>
-
-            <SegmentedControl<"2d" | "3d">
-              ariaLabel="Chế độ hiển thị bàn cờ"
-              value={viewMode}
-              onChange={setViewMode}
-              options={[
-                { value: "2d", label: "2D" },
-                { value: "3d", label: "3D" },
-              ]}
+      {/* Full-viewport Board Stage */}
+      <div className="relative flex h-full w-full items-center justify-center">
+        {viewMode === "3d" ? (
+          <div className="relative h-full w-full">
+            <ChessBoard3D
+              fen={displayedFen}
+              turn={game?.turn ?? "white"}
+              boardOrientation={boardOrientation}
+              isCheck={replayPly === null && (game?.is_check ?? false)}
+              lastMove={displayedLastMove}
+              legalMoves={activeLegalMoves}
+              theme={theme}
+              immersive
+              showCoordinates={showCoordinates}
+              cameraAngleStep={cameraAngleStep}
+              disabled={isBoardDisabled}
+              onMove={(uciMove) => {
+                void submitMove(uciMove);
+              }}
             />
+            {showEndOverlay && (
+              <BoardEndOverlay
+                game={game}
+                onNewGame={() => {
+                  setDismissedEndOverlayGameId(null);
+                  abandonCurrentGame();
+                  setActiveDrawer("settings");
+                }}
+                onReviewGame={() => {
+                  setDismissedEndOverlayGameId(game.game_id);
+                  if (game.moves.length > 0) {
+                    setReplayPly(0);
+                  }
+                }}
+                onClose={() => setDismissedEndOverlayGameId(game.game_id)}
+              />
+            )}
           </div>
-
-          <AuthBar
-            user={user}
-            isAuthLoading={isAuthLoading}
-            authError={authError}
-            onLogin={async (u, p) => {
-              const ok = await login(u, p);
-              if (ok) {
-                await refreshSavedGames();
-              }
-              return ok;
-            }}
-            onRegister={async (u, p) => {
-              const ok = await register(u, p);
-              if (ok) {
-                await refreshSavedGames();
-              }
-              return ok;
-            }}
-            onLogout={() => {
-              logout();
-              void refreshSavedGames();
-            }}
-            onClearAuthError={clearAuthError}
-          />
-        </div>
-      </header>
-
-      <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(500px,1fr)_350px] xl:grid-cols-[310px_minmax(0,1fr)_360px] 2xl:grid-cols-[350px_minmax(0,1fr)_400px]">
-        <div className="order-3 xl:order-1">
-          <GameHistoryPanel
-            currentGame={game}
-            savedGames={savedGames}
-            replayPly={replayPly}
-            onSelectGame={(gameId) => {
-              setDismissedEndOverlayGameId(null);
-              void openSavedGame(gameId);
-            }}
-            onChangeReplayPly={setReplayPly}
-            onExportPgn={exportPgn}
-            onNotify={(msg, tone) => reportError(msg, tone)}
-          />
-        </div>
-
-        <div className="order-1 flex flex-col items-center xl:order-2">
-          <div className="flex w-full max-w-[min(78vh,820px)] flex-col gap-2">
-            <PlayerBar
-              color={topTurnColor}
-              name={topLabel}
-              capturedPieces={topCaptured}
-              materialAdvantage={topAdvantage}
-              isActiveTurn={game?.status === "ongoing" && game.turn === topTurnColor}
-              isAiTurn={Boolean(isPve)}
-              isAiThinking={isAiThinking}
-              isPve={Boolean(isPve)}
-            />
-
-            <div className="relative w-full">
-              {viewMode === "3d" ? (
-                <ChessBoard3D
-                  fen={displayedFen}
-                  turn={game?.turn ?? "white"}
-                  boardOrientation={boardOrientation}
-                  isCheck={replayPly === null && (game?.is_check ?? false)}
-                  lastMove={displayedLastMove}
-                  legalMoves={activeLegalMoves}
-                  theme={theme}
-                  disabled={isBoardDisabled}
-                  onMove={(uciMove) => {
-                    void submitMove(uciMove);
-                  }}
-                />
-              ) : (
-                <ChessBoard2D
-                  fen={displayedFen}
-                  turn={game?.turn ?? "white"}
-                  boardOrientation={boardOrientation}
-                  isCheck={replayPly === null && (game?.is_check ?? false)}
-                  lastMove={displayedLastMove}
-                  legalMoves={activeLegalMoves}
-                  disabled={isBoardDisabled}
-                  onMove={(uciMove) => {
-                    void submitMove(uciMove);
-                  }}
-                  onIllegalMove={(uciMove) => {
-                    reportError(`Illegal move '${uciMove}' for current position.`, "error");
-                  }}
-                />
-              )}
-
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.12),transparent_68%)] p-4">
+            <div className="relative">
+              <ChessBoard2D
+                fen={displayedFen}
+                turn={game?.turn ?? "white"}
+                boardOrientation={boardOrientation}
+                isCheck={replayPly === null && (game?.is_check ?? false)}
+                lastMove={displayedLastMove}
+                legalMoves={activeLegalMoves}
+                showNotation={showCoordinates}
+                immersive
+                disabled={isBoardDisabled}
+                onMove={(uciMove) => {
+                  void submitMove(uciMove);
+                }}
+                onIllegalMove={(uciMove) => {
+                  reportError(`Illegal move '${uciMove}' for current position.`, "error");
+                }}
+              />
               {showEndOverlay && (
                 <BoardEndOverlay
                   game={game}
                   onNewGame={() => {
                     setDismissedEndOverlayGameId(null);
                     abandonCurrentGame();
+                    setActiveDrawer("settings");
                   }}
                   onReviewGame={() => {
                     setDismissedEndOverlayGameId(game.game_id);
@@ -377,43 +413,55 @@ export default function HomePage() {
                 />
               )}
             </div>
-
-            <PlayerBar
-              color={bottomTurnColor}
-              name={bottomLabel}
-              capturedPieces={bottomCaptured}
-              materialAdvantage={bottomAdvantage}
-              isActiveTurn={game?.status === "ongoing" && game.turn === bottomTurnColor}
-              isAiTurn={false}
-              isAiThinking={false}
-              isPve={Boolean(isPve)}
-            />
           </div>
-        </div>
+        )}
+      </div>
 
-        <div className="order-2 xl:order-3">
-          <GamePanel
-            game={game}
-            engines={engines}
-            config={config}
-            isLoading={isLoading}
-            isSubmitting={isSubmitting}
-            isAiThinking={isAiThinking}
-            onUpdateConfig={updateConfig}
-            onNewGame={(override) => {
-              setDismissedEndOverlayGameId(null);
-              void startNewGame(override);
-            }}
-            onRequestStopGame={() => {
-              if (game && game.moves.length === 0) {
-                abandonCurrentGame();
-              } else {
-                setConfirmStopOpen(true);
-              }
-            }}
-          />
-        </div>
-      </section>
+      <FloatingHud
+        topPlayer={{
+          color: topTurnColor,
+          name: topLabel,
+          subtitle: topSubtitle,
+          capturedPieces: topCaptured,
+          materialAdvantage: topAdvantage,
+          isActiveTurn: game?.status === "ongoing" && game.turn === topTurnColor,
+          isAi: Boolean(isPve),
+          isAiThinking,
+          isPve: Boolean(isPve),
+        }}
+        bottomPlayer={{
+          color: bottomTurnColor,
+          name: bottomLabel,
+          subtitle: bottomSubtitle,
+          capturedPieces: bottomCaptured,
+          materialAdvantage: bottomAdvantage,
+          isActiveTurn: game?.status === "ongoing" && game.turn === bottomTurnColor,
+          isAi: false,
+          isAiThinking: false,
+          isPve: Boolean(isPve),
+        }}
+        viewMode={viewMode}
+        onChangeViewMode={setViewMode}
+        showCoordinates={showCoordinates}
+        onToggleCoordinates={() => setShowCoordinates((prev) => !prev)}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onRotateOrFlip={() => {
+          if (viewMode === "3d") {
+            setCameraAngleStep((prev) => prev + 1);
+          } else {
+            setManualFlip((prev) => !prev);
+          }
+        }}
+        moveCount={totalMoves}
+        isReplayMode={replayPly !== null}
+        hasOngoingGame={game !== null && game.status === "ongoing"}
+        username={user?.username ?? null}
+        activeDrawer={activeDrawer}
+        onChangeDrawer={setActiveDrawer}
+        drawerTitle={drawerTitle}
+        drawerContent={drawerContent}
+      />
     </main>
   );
 }

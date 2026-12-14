@@ -1,9 +1,10 @@
 "use client";
 
 import { ContactShadows, OrbitControls, useGLTF } from "@react-three/drei";
-import { Canvas } from "@react-three/fiber";
-import { Suspense, useMemo, useState } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import {
   buildUciMove,
   findKingSquare,
@@ -29,6 +30,9 @@ export interface ChessBoard3DProps {
   lastMove?: string | null;
   legalMoves?: string[];
   theme?: "dark" | "light";
+  immersive?: boolean;
+  showCoordinates?: boolean;
+  cameraAngleStep?: number;
   disabled?: boolean;
   onMove: (uciMove: string) => void;
 }
@@ -152,6 +156,77 @@ function StauntonPieceModel({
   );
 }
 
+function CameraRig({
+  cameraAngleStep,
+}: {
+  cameraAngleStep: number;
+}) {
+  const { camera } = useThree();
+  const controlsRef = useRef<OrbitControlsImpl | null>(null);
+
+  useEffect(() => {
+    const presets: [number, number, number][] = [
+      [0, 7.6, 7.4],
+      [7.4, 7.6, 0],
+      [0, 7.6, -7.4],
+      [-7.4, 7.6, 0],
+    ];
+    const targetPos = presets[cameraAngleStep % presets.length];
+    camera.position.set(targetPos[0], targetPos[1], targetPos[2]);
+    if (controlsRef.current) {
+      controlsRef.current.target.set(0, 0, 0);
+      controlsRef.current.update();
+    }
+  }, [camera, cameraAngleStep]);
+
+  return (
+    <OrbitControls
+      ref={controlsRef}
+      enablePan={false}
+      minDistance={5.5}
+      maxDistance={16}
+      maxPolarAngle={Math.PI / 2.2}
+    />
+  );
+}
+
+function CoordinateLabel({
+  text,
+  position,
+}: {
+  text: string;
+  position: [number, number, number];
+}) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.clearRect(0, 0, 64, 64);
+      ctx.font = "bold 36px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#f5deb3";
+      ctx.fillText(text, 32, 34);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return tex;
+  }, [text]);
+
+  useEffect(() => {
+    return () => texture.dispose();
+  }, [texture]);
+
+  return (
+    <mesh position={position} rotation={[-Math.PI / 2, 0, 0]}>
+      <planeGeometry args={[0.38, 0.38]} />
+      <meshBasicMaterial map={texture} transparent depthWrite={false} />
+    </mesh>
+  );
+}
+
 export function ChessBoard3D({
   fen,
   turn = "white",
@@ -160,6 +235,9 @@ export function ChessBoard3D({
   lastMove = null,
   legalMoves = [],
   theme = "dark",
+  immersive = false,
+  showCoordinates = true,
+  cameraAngleStep = 0,
   disabled = false,
   onMove,
 }: ChessBoard3DProps) {
@@ -222,10 +300,17 @@ export function ChessBoard3D({
     }
   }
 
+  const containerClass = immersive
+    ? "relative h-full w-full overflow-hidden bg-slate-900"
+    : "relative aspect-square w-full max-w-[min(78vh,820px)] overflow-hidden rounded-xl border border-slate-300 bg-slate-200 shadow-2xl dark:border-slate-700/80 dark:bg-slate-800";
+
+  const bgColor = theme === "light" ? (immersive ? "#cbd5e1" : "#e2e8f0") : immersive ? "#0f172a" : "#263347";
+
   return (
-    <div className="relative aspect-square w-full max-w-[min(78vh,820px)] overflow-hidden rounded-xl border border-slate-300 bg-slate-200 shadow-2xl dark:border-slate-700/80 dark:bg-slate-800">
+    <div className={containerClass}>
       <Canvas shadows camera={{ position: [0, 7.6, 7.4], fov: 40 }}>
-        <color attach="background" args={[theme === "light" ? "#e2e8f0" : "#263347"]} />
+        <color attach="background" args={[bgColor]} />
+        {immersive && <fog attach="fog" args={[bgColor, 15, 32]} />}
         <hemisphereLight args={["#f8fafc", "#475569", 0.95]} />
         <ambientLight intensity={0.65} />
         <directionalLight
@@ -237,11 +322,48 @@ export function ChessBoard3D({
         />
         <directionalLight position={[-6, 9, -6]} intensity={0.65} color="#dbeafe" />
 
+        {/* Extended studio tabletop in immersive mode */}
+        {immersive && (
+          <mesh position={[0, -0.31, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <planeGeometry args={[48, 48]} />
+            <meshStandardMaterial
+              color={theme === "light" ? "#94a3b8" : "#1e293b"}
+              roughness={0.85}
+              metalness={0.08}
+            />
+          </mesh>
+        )}
+
         {/* Walnut wooden frame */}
         <mesh position={[0, -0.14, 0]} receiveShadow>
-          <boxGeometry args={[8.7, 0.28, 8.7]} />
+          <boxGeometry args={[8.9, 0.28, 8.9]} />
           <meshStandardMaterial color="#4a2e1b" roughness={0.5} metalness={0.05} />
         </mesh>
+
+        {/* Coordinate labels on walnut rim */}
+        {showCoordinates &&
+          FILES.map((file, idx) => {
+            const coord = boardOrientation === "black" ? 3.5 - idx : idx - 3.5;
+            return (
+              <CoordinateLabel
+                key={`file-${file}`}
+                text={file.toUpperCase()}
+                position={[coord, 0.01, 4.22]}
+              />
+            );
+          })}
+        {showCoordinates &&
+          Array.from({ length: 8 }, (_, idx) => {
+            const rankNum = idx + 1;
+            const coord = boardOrientation === "black" ? idx - 3.5 : 3.5 - idx;
+            return (
+              <CoordinateLabel
+                key={`rank-${rankNum}`}
+                text={String(rankNum)}
+                position={[-4.22, 0.01, coord]}
+              />
+            );
+          })}
 
         {/* 64 squares */}
         {squares.map((square) => {
@@ -306,20 +428,17 @@ export function ChessBoard3D({
           })}
         </Suspense>
 
-        <OrbitControls
-          enablePan={false}
-          minDistance={5.5}
-          maxDistance={15}
-          maxPolarAngle={Math.PI / 2.2}
-        />
+        <CameraRig cameraAngleStep={cameraAngleStep} />
       </Canvas>
 
-      <div className="pointer-events-none absolute right-3 bottom-2.5 left-3 flex justify-between rounded bg-slate-950/75 px-2.5 py-1 text-[11px] text-slate-200">
-        <span>Staunton 3D · Kéo để xoay · Cuộn để zoom</span>
-        <span>
-          {selectedSquare ? `Đang chọn: ${selectedSquare}` : "Click quân rồi click ô để đi"}
-        </span>
-      </div>
+      {!immersive && (
+        <div className="pointer-events-none absolute right-3 bottom-2.5 left-3 flex justify-between rounded bg-slate-950/75 px-2.5 py-1 text-[11px] text-slate-200">
+          <span>Staunton 3D · Kéo để xoay · Cuộn để zoom</span>
+          <span>
+            {selectedSquare ? `Đang chọn: ${selectedSquare}` : "Click quân rồi click ô để đi"}
+          </span>
+        </div>
+      )}
 
       {pendingPromotion && (
         <PromotionPicker
