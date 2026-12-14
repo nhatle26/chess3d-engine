@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { BoardEndOverlay } from "@/components/board/BoardEndOverlay";
 import { ChessBoard2D } from "@/components/board/ChessBoard2D";
+import { EvalBar } from "@/components/board/EvalBar";
 import { AuthBar } from "@/components/ui/AuthBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { FloatingHud, type HudDrawer } from "@/components/ui/FloatingHud";
@@ -263,6 +264,13 @@ export default function HomePage() {
       ? activeReviewMove.best_move
       : null;
 
+  const evalBarTarget =
+    review && review.moves.length > 0
+      ? replayPly === 0
+        ? { eval_cp: 0, mate_in: null }
+        : (activeReviewMove ?? review.moves[review.moves.length - 1])
+      : null;
+
   const canUndo =
     game !== null &&
     game.moves.length > 0 &&
@@ -423,7 +431,14 @@ export default function HomePage() {
             )}
           </div>
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.12),transparent_68%)] p-4">
+          <div className="flex h-full w-full items-center justify-center gap-3 bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.12),transparent_68%)] p-4">
+            {evalBarTarget && (
+              <EvalBar
+                evalCp={evalBarTarget.eval_cp}
+                mateIn={evalBarTarget.mate_in}
+                boardOrientation={boardOrientation}
+              />
+            )}
             <div className="relative">
               <ChessBoard2D
                 fen={displayedFen}
