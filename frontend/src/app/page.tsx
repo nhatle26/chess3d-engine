@@ -357,7 +357,7 @@ export default function HomePage() {
     ) : null;
 
   return (
-    <main className="relative flex h-screen w-screen flex-col items-center justify-center overflow-hidden bg-slate-200 dark:bg-slate-950">
+    <main className="relative flex h-screen w-screen flex-col items-center justify-center overflow-hidden bg-slate-200 dark:bg-slate-900">
       <ToastBanner message={error} tone={toastTone} onDismiss={clearError} />
 
       <ConfirmDialog

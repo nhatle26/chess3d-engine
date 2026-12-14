@@ -120,9 +120,9 @@ function StauntonPieceModel({
   const clonedScene = useMemo(() => {
     const clone = scene.clone(true);
     const material = new THREE.MeshStandardMaterial({
-      color: piece.color === "white" ? "#f6efe2" : "#3f3834",
-      roughness: piece.color === "white" ? 0.25 : 0.24,
-      metalness: piece.color === "white" ? 0.06 : 0.2,
+      color: piece.color === "white" ? "#f6efe2" : "#574c46",
+      roughness: piece.color === "white" ? 0.25 : 0.34,
+      metalness: piece.color === "white" ? 0.06 : 0.08,
     });
 
     clone.traverse((child) => {
@@ -305,35 +305,35 @@ export function ChessBoard3D({
   }
 
   const containerClass = immersive
-    ? "relative h-full w-full overflow-hidden bg-slate-900"
-    : "relative aspect-square w-full max-w-[min(78vh,820px)] overflow-hidden rounded-xl border border-slate-300 bg-slate-200 shadow-2xl dark:border-slate-700/80 dark:bg-slate-800";
+    ? "relative h-full w-full overflow-hidden bg-slate-200 dark:bg-slate-700"
+    : "relative aspect-square w-full max-w-[min(78vh,820px)] overflow-hidden rounded-xl border border-slate-300 bg-slate-200 shadow-2xl dark:border-slate-700/80 dark:bg-slate-700";
 
-  const bgColor = theme === "light" ? (immersive ? "#cbd5e1" : "#e2e8f0") : immersive ? "#0f172a" : "#263347";
+  const bgColor = theme === "light" ? (immersive ? "#dce4ef" : "#e2e8f0") : immersive ? "#334155" : "#334155";
 
   return (
     <div className={containerClass}>
       <Canvas shadows camera={{ position: [0, 7.6, 7.4], fov: 40 }}>
         <color attach="background" args={[bgColor]} />
-        {immersive && <fog attach="fog" args={[bgColor, 15, 32]} />}
-        <hemisphereLight args={["#f8fafc", "#475569", 0.95]} />
-        <ambientLight intensity={0.65} />
+        {immersive && <fog attach="fog" args={[bgColor, 20, 44]} />}
+        <hemisphereLight args={["#ffffff", "#94a3b8", 1.25]} />
+        <ambientLight intensity={0.9} />
         <directionalLight
           position={[6, 12, 8]}
-          intensity={1.45}
+          intensity={1.75}
           color="#fff7ed"
           castShadow
           shadow-mapSize={[1024, 1024]}
         />
-        <directionalLight position={[-6, 9, -6]} intensity={0.65} color="#dbeafe" />
+        <directionalLight position={[-6, 9, -6]} intensity={1.05} color="#e0f2fe" />
 
         {/* Extended studio tabletop in immersive mode */}
         {immersive && (
           <mesh position={[0, -0.31, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[48, 48]} />
             <meshStandardMaterial
-              color={theme === "light" ? "#94a3b8" : "#1e293b"}
+              color={theme === "light" ? "#cbd5e1" : "#475569"}
               roughness={0.85}
-              metalness={0.08}
+              metalness={0.04}
             />
           </mesh>
         )}
