@@ -12,13 +12,15 @@ export interface GameReviewPanelProps {
 
 const CLASSIFICATION_META: Record<
   MoveClassification,
-  { label: string; tone: "success" | "sky" | "neutral" | "warning" | "error" }
+  { symbol: string; label: string; tone: "success" | "sky" | "neutral" | "warning" | "error" }
 > = {
-  best: { label: "Tốt nhất", tone: "success" },
-  good: { label: "Hay", tone: "sky" },
-  inaccuracy: { label: "Chưa chuẩn", tone: "neutral" },
-  mistake: { label: "Sai lầm", tone: "warning" },
-  blunder: { label: "Nghiêm trọng", tone: "error" },
+  brilliant: { symbol: "!!", label: "Thiên tài", tone: "sky" },
+  great: { symbol: "!", label: "Tuyệt vời", tone: "sky" },
+  best: { symbol: "★", label: "Tốt nhất", tone: "success" },
+  good: { symbol: "✓", label: "Hay", tone: "sky" },
+  inaccuracy: { symbol: "?!", label: "Thiếu chính xác", tone: "neutral" },
+  mistake: { symbol: "?", label: "Sai lầm", tone: "warning" },
+  blunder: { symbol: "??", label: "Nghiêm trọng", tone: "error" },
 };
 
 function formatEvalLabel(item: MoveReviewItem): string {
@@ -74,9 +76,17 @@ export function GameReviewPanel({
       </div>
 
       <div className="mb-2 flex flex-wrap gap-1.5 text-[11px]">
-        <Badge tone="success">Tốt nhất: {review.summary.best ?? 0}</Badge>
-        <Badge tone="warning">Sai lầm: {review.summary.mistake ?? 0}</Badge>
-        <Badge tone="error">Nghiêm trọng: {review.summary.blunder ?? 0}</Badge>
+        {(review.summary.brilliant ?? 0) > 0 && (
+          <Badge tone="sky">!! Thiên tài: {review.summary.brilliant}</Badge>
+        )}
+        {(review.summary.great ?? 0) > 0 && (
+          <Badge tone="sky">! Tuyệt vời: {review.summary.great}</Badge>
+        )}
+        <Badge tone="success">★ Tốt nhất: {review.summary.best ?? 0}</Badge>
+        <Badge tone="sky">✓ Hay: {review.summary.good ?? 0}</Badge>
+        <Badge tone="neutral">?! Thiếu chính xác: {review.summary.inaccuracy ?? 0}</Badge>
+        <Badge tone="warning">? Sai lầm: {review.summary.mistake ?? 0}</Badge>
+        <Badge tone="error">?? Nghiêm trọng: {review.summary.blunder ?? 0}</Badge>
       </div>
 
       <div className="relative overflow-hidden rounded border border-slate-200 bg-slate-900/95 p-1 dark:border-slate-800">
@@ -107,13 +117,17 @@ export function GameReviewPanel({
             const y = midY - (clamped / maxCp) * (midY - 6);
             const isActive = idx === selectedIndex;
             const dotColor =
-              m.classification === "blunder"
-                ? "#f43f5e"
-                : m.classification === "mistake"
-                  ? "#f59e0b"
-                  : isActive
-                    ? "#ffffff"
-                    : "#38bdf8";
+              m.classification === "brilliant"
+                ? "#22d3ee"
+                : m.classification === "great"
+                  ? "#60a5fa"
+                  : m.classification === "blunder"
+                    ? "#f43f5e"
+                    : m.classification === "mistake"
+                      ? "#f59e0b"
+                      : isActive
+                        ? "#ffffff"
+                        : "#38bdf8";
             return (
               <circle
                 key={m.ply}
@@ -139,7 +153,9 @@ export function GameReviewPanel({
             <span className="font-mono text-xs font-medium text-slate-600 dark:text-slate-300">
               {formatEvalLabel(selectedMove)}
             </span>
-            <Badge tone={selectedMeta.tone}>{selectedMeta.label}</Badge>
+            <Badge tone={selectedMeta.tone}>
+              {selectedMeta.symbol} {selectedMeta.label}
+            </Badge>
           </div>
         </div>
         {selectedMove.best_san && selectedMove.classification !== "best" && (

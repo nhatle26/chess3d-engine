@@ -121,7 +121,14 @@ export interface GameConfig {
   timeControlSeconds: number | null;
 }
 
-export type MoveClassification = "best" | "good" | "inaccuracy" | "mistake" | "blunder";
+export type MoveClassification =
+  | "brilliant"
+  | "great"
+  | "best"
+  | "good"
+  | "inaccuracy"
+  | "mistake"
+  | "blunder";
 
 export interface MoveReviewItem {
   ply: number;

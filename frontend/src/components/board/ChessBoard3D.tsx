@@ -28,6 +28,7 @@ export interface ChessBoard3DProps {
   boardOrientation?: TurnColor;
   isCheck?: boolean;
   lastMove?: string | null;
+  suggestedMove?: string | null;
   legalMoves?: string[];
   theme?: "dark" | "light";
   immersive?: boolean;
@@ -233,6 +234,7 @@ export function ChessBoard3D({
   boardOrientation = "white",
   isCheck = false,
   lastMove = null,
+  suggestedMove = null,
   legalMoves = [],
   theme = "dark",
   immersive = false,
@@ -253,6 +255,8 @@ export function ChessBoard3D({
   const checkedKingSquare = isCheck ? findKingSquare(fen, turn) : null;
   const lastFrom = lastMove && lastMove.length >= 4 ? lastMove.slice(0, 2) : null;
   const lastTo = lastMove && lastMove.length >= 4 ? lastMove.slice(2, 4) : null;
+  const sugFrom = suggestedMove && suggestedMove.length >= 4 ? suggestedMove.slice(0, 2) : null;
+  const sugTo = suggestedMove && suggestedMove.length >= 4 ? suggestedMove.slice(2, 4) : null;
   const legalTargets = useMemo(
     () => (selectedSquare ? getLegalTargetsFromSquare(legalMoves, selectedSquare) : []),
     [legalMoves, selectedSquare],
@@ -377,6 +381,8 @@ export function ChessBoard3D({
             color = "#dc2626";
           } else if (square === selectedSquare) {
             color = "#38bdf8";
+          } else if (square === sugFrom || square === sugTo) {
+            color = isLight ? "#6ee7b7" : "#059669";
           } else if (square === lastFrom || square === lastTo) {
             color = isLight ? "#fde047" : "#ca8a04";
           }

@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { Badge, SegmentedControl } from "@/components/ui/primitives";
 import { formatClockTime } from "@/lib/labels";
-import type { TurnColor } from "@/types/game";
+import type { MoveClassification, MoveReviewItem, TurnColor } from "@/types/game";
 
 export type HudDrawer = "history" | "settings" | "auth" | null;
 
@@ -33,8 +33,12 @@ export interface FloatingHudProps {
   moveCount: number;
   replayPly?: number | null;
   isReplayMode: boolean;
+  activeReviewMove?: MoveReviewItem | null;
+  hasReview?: boolean;
+  isReviewing?: boolean;
   onChangeReplayPly?: (ply: number | null) => void;
   onForkFromPly?: (ply: number) => void;
+  onAnalyzeGame?: () => void;
   hasOngoingGame: boolean;
   username: string | null;
   estimatedElo?: number | null;
@@ -160,8 +164,12 @@ export function FloatingHud({
   moveCount,
   replayPly = null,
   isReplayMode,
+  activeReviewMove = null,
+  hasReview = false,
+  isReviewing = false,
   onChangeReplayPly,
   onForkFromPly,
+  onAnalyzeGame,
   hasOngoingGame,
   username,
   estimatedElo = null,
@@ -263,6 +271,75 @@ export function FloatingHud({
 
       {/* Bottom Floating Pill Dock */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 p-3 sm:p-5">
+        {isReplayMode && activeReviewMove && (
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-full border border-slate-300/80 bg-white/95 px-3.5 py-1.5 text-xs shadow-lg backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/95">
+            {(() => {
+              const cls: Record<MoveClassification, { symbol: string; text: string; pill: string }> = {
+                brilliant: {
+                  symbol: "!!",
+                  text: "Nước thiên tài",
+                  pill: "bg-cyan-500 text-slate-950",
+                },
+                great: {
+                  symbol: "!",
+                  text: "Nước tuyệt vời",
+                  pill: "bg-blue-600 text-white",
+                },
+                best: {
+                  symbol: "★",
+                  text: "Nước tốt nhất",
+                  pill: "bg-emerald-600 text-white",
+                },
+                good: {
+                  symbol: "✓",
+                  text: "Nước hay",
+                  pill: "bg-teal-600 text-white",
+                },
+                inaccuracy: {
+                  symbol: "?!",
+                  text: "Thiếu chính xác",
+                  pill: "bg-amber-500 text-slate-950",
+                },
+                mistake: {
+                  symbol: "?",
+                  text: "Sai lầm",
+                  pill: "bg-orange-500 text-white",
+                },
+                blunder: {
+                  symbol: "??",
+                  text: "Sai nghiêm trọng",
+                  pill: "bg-rose-600 text-white",
+                },
+              };
+              const meta = cls[activeReviewMove.classification];
+              const fromSq = activeReviewMove.best_move?.slice(0, 2);
+              const toSq = activeReviewMove.best_move?.slice(2, 4);
+              return (
+                <>
+                  <span className={`rounded-full px-2 py-0.5 font-sans text-[11px] font-extrabold ${meta.pill}`}>
+                    {meta.symbol}
+                  </span>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">
+                    {activeReviewMove.san}: {meta.text}
+                  </span>
+                  {activeReviewMove.classification !== "best" &&
+                    activeReviewMove.classification !== "brilliant" &&
+                    activeReviewMove.classification !== "great" &&
+                    fromSq &&
+                    toSq && (
+                    <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                      · Nước tốt nhất:{" "}
+                      <strong className="font-mono">
+                        {fromSq} → {toSq}
+                      </strong>
+                      {activeReviewMove.best_san ? ` (${activeReviewMove.best_san})` : ""}
+                    </span>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+        )}
         {isReplayMode && onChangeReplayPly && moveCount > 0 && (
           <div
             aria-label="Điều khiển xem lại nhanh"
@@ -311,6 +388,19 @@ export function FloatingHud({
             >
               ⏭
             </button>
+            {!hasReview && onAnalyzeGame && (
+              <>
+                <div className="mx-1 h-4 w-px bg-slate-300 dark:bg-slate-700" aria-hidden="true" />
+                <button
+                  type="button"
+                  disabled={isReviewing}
+                  onClick={onAnalyzeGame}
+                  className="cursor-pointer rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isReviewing ? "Đang phân tích..." : "Phân tích nước đi"}
+                </button>
+              </>
+            )}
             {onForkFromPly && (
               <>
                 <div className="mx-1 h-4 w-px bg-slate-300 dark:bg-slate-700" aria-hidden="true" />

@@ -15,7 +15,15 @@ GameStatus = Literal[
 GameResult = Literal["1-0", "0-1", "1/2-1/2"] | None
 TurnColor = Literal["white", "black"]
 GameMode = Literal["pvp", "pve"]
-MoveClassification = Literal["best", "good", "inaccuracy", "mistake", "blunder"]
+MoveClassification = Literal[
+    "brilliant",
+    "great",
+    "best",
+    "good",
+    "inaccuracy",
+    "mistake",
+    "blunder",
+]
 
 
 class EngineInfo(BaseModel):

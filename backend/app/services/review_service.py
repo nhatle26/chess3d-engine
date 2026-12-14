@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 
 import chess
 import chess.engine
@@ -7,6 +8,59 @@ from app.models.chess_models import MoveModel
 from app.schemas.game import GameReviewResponse, MoveClassification, MoveReviewItem
 
 MATE_EVAL_CP = 10000
+PIECE_VALUES_CP = {
+    chess.PAWN: 100,
+    chess.KNIGHT: 320,
+    chess.BISHOP: 330,
+    chess.ROOK: 500,
+    chess.QUEEN: 900,
+    chess.KING: 0,
+}
+
+
+def _normalize_infos(raw: Any) -> list[dict[str, Any]]:
+    """Normalize single-PV dict or multi-PV list from engine.analyse."""
+    if isinstance(raw, list):
+        return [item for item in raw if isinstance(item, dict)]
+    if isinstance(raw, dict):
+        return [raw]
+    return []
+
+
+def _is_tactical_sacrifice(board_before: chess.Board, move: chess.Move) -> bool:
+    """Return True if move places a minor/major piece onto a square attacked by opponent."""
+    piece = board_before.piece_at(move.from_square)
+    if piece is None or piece.piece_type in (chess.PAWN, chess.KING):
+        return False
+
+    moved_val = PIECE_VALUES_CP[piece.piece_type]
+    captured = board_before.piece_at(move.to_square)
+    captured_val = PIECE_VALUES_CP[captured.piece_type] if captured else 0
+    if captured_val >= moved_val:
+        return False
+
+    board_after = board_before.copy(stack=False)
+    board_after.push(move)
+    opponent = not piece.color
+    attackers = board_after.attackers(opponent, move.to_square)
+    if not attackers:
+        return False
+
+    defenders = board_after.attackers(piece.color, move.to_square)
+    min_attacker_val = (
+        min(
+            PIECE_VALUES_CP[p.piece_type]
+            for sq in attackers
+            if (p := board_after.piece_at(sq)) is not None and p.piece_type != chess.KING
+        )
+        if any(
+            (p := board_after.piece_at(sq)) is not None and p.piece_type != chess.KING
+            for sq in attackers
+        )
+        else 9999
+    )
+
+    return min_attacker_val < moved_val or len(defenders) < len(attackers)
 
 
 def score_to_white_cp_and_mate(score: chess.engine.PovScore) -> tuple[int, int | None]:
@@ -49,6 +103,8 @@ def analyze_game_with_engine(
 ) -> GameReviewResponse:
     """Evaluate every ply in a game using an open Stockfish SimpleEngine instance."""
     summary: dict[str, int] = {
+        "brilliant": 0,
+        "great": 0,
         "best": 0,
         "good": 0,
         "inaccuracy": 0,
@@ -60,10 +116,11 @@ def analyze_game_with_engine(
 
     board = chess.Board(initial_fen)
     limit = chess.engine.Limit(time=time_per_move_s)
-    info_curr = engine.analyse(board, limit)
+    infos_curr = _normalize_infos(engine.analyse(board, limit, multipv=2))
     review_items: list[MoveReviewItem] = []
 
     for move_model in moves:
+        info_curr = infos_curr[0]
         eval_before, _ = score_to_white_cp_and_mate(info_curr["score"])
         pv = info_curr.get("pv") or []
         best_move_obj = pv[0] if pv else None
@@ -73,15 +130,32 @@ def analyze_game_with_engine(
             best_uci = best_move_obj.uci()
             best_san = board.san(best_move_obj)
 
+        second_gap = 0
         mover_is_white = board.turn == chess.WHITE
-        board.push(chess.Move.from_uci(move_model.uci))
-        info_next = engine.analyse(board, limit)
+        if len(infos_curr) >= 2 and "score" in infos_curr[1]:
+            eval_second, _ = score_to_white_cp_and_mate(infos_curr[1]["score"])
+            second_gap = (
+                (eval_before - eval_second) if mover_is_white else (eval_second - eval_before)
+            )
+
+        move_obj = chess.Move.from_uci(move_model.uci)
+        is_sacrifice = _is_tactical_sacrifice(board, move_obj)
+        board.push(move_obj)
+        infos_next = _normalize_infos(engine.analyse(board, limit, multipv=2))
+        info_next = infos_next[0]
         eval_after, mate_in = score_to_white_cp_and_mate(info_next["score"])
 
         is_best = best_uci == move_model.uci
         raw_loss = (eval_before - eval_after) if mover_is_white else (eval_after - eval_before)
         cp_loss = 0 if is_best else max(0, raw_loss)
-        classification = classify_cp_loss(cp_loss, is_best)
+        eval_after_mover = eval_after if mover_is_white else -eval_after
+
+        if is_best and is_sacrifice and eval_after_mover >= -50 and second_gap >= 100:
+            classification: MoveClassification = "brilliant"
+        elif is_best and second_gap >= 150 and eval_after_mover >= -100:
+            classification = "great"
+        else:
+            classification = classify_cp_loss(cp_loss, is_best)
         summary[classification] += 1
 
         review_items.append(
@@ -97,7 +171,7 @@ def analyze_game_with_engine(
                 best_san=best_san,
             )
         )
-        info_curr = info_next
+        infos_curr = infos_next
 
     return GameReviewResponse(game_id=game_id, summary=summary, moves=review_items)
 

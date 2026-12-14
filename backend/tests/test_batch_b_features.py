@@ -119,6 +119,36 @@ def test_review_service_classifies_moves_with_mock_engine() -> None:
     assert review.moves[1].cp_loss == 280
 
 
+def test_review_service_detects_great_and_brilliant_moves() -> None:
+    mock_engine = MagicMock()
+    # Position with White Queen sacrifice Qh5+ or Bxh7+ style:
+    # Position where White sacrifices a knight (Nxf7) with no defender on f7 (Kxf7 is legal)
+    # and multipv=2 shows second best move is 180cp worse.
+    fen = "r1bqkbnr/pppp1ppp/2n5/4p1N1/4P3/8/PPPP1PPP/RNBQKB1R w KQkq - 0 1"
+    mock_engine.analyse.side_effect = [
+        [
+            {
+                "score": chess.engine.PovScore(chess.engine.Cp(220), chess.WHITE),
+                "pv": [chess.Move.from_uci("g5f7")],
+            },
+            {
+                "score": chess.engine.PovScore(chess.engine.Cp(40), chess.WHITE),
+                "pv": [chess.Move.from_uci("c4f7")],
+            },
+        ],
+        [
+            {
+                "score": chess.engine.PovScore(chess.engine.Cp(220), chess.WHITE),
+                "pv": [chess.Move.from_uci("d8e7")],
+            }
+        ],
+    ]
+    moves = [MoveModel(game_id="g2", ply=1, uci="g5f7", san="Nxf7", fen_after="")]
+    review = analyze_game_with_engine("g2", fen, moves, mock_engine)
+    assert review.summary["brilliant"] == 1
+    assert review.moves[0].classification == "brilliant"
+
+
 def test_stats_aggregates_finished_pve_games_and_updates_elo(client: TestClient) -> None:
     g1 = client.post(
         "/api/games",

@@ -1,13 +1,27 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { MoveRecord } from "@/types/game";
+import type { MoveClassification, MoveRecord, MoveReviewItem } from "@/types/game";
 
 export interface MoveListProps {
   moves: MoveRecord[];
   activePly: number | null;
+  reviewMoves?: MoveReviewItem[];
   onSelectPly: (ply: number) => void;
 }
+
+const REVIEW_BADGE_META: Record<
+  MoveClassification,
+  { symbol: string; colorClass: string; title: string }
+> = {
+  brilliant: { symbol: "!!", colorClass: "text-cyan-400", title: "Thiên tài" },
+  great: { symbol: "!", colorClass: "text-blue-500", title: "Tuyệt vời" },
+  best: { symbol: "★", colorClass: "text-emerald-500", title: "Tốt nhất" },
+  good: { symbol: "✓", colorClass: "text-teal-500", title: "Hay" },
+  inaccuracy: { symbol: "?!", colorClass: "text-amber-400", title: "Thiếu chính xác" },
+  mistake: { symbol: "?", colorClass: "text-orange-500", title: "Sai lầm" },
+  blunder: { symbol: "??", colorClass: "text-rose-500", title: "Sai nghiêm trọng" },
+};
 
 interface MovePair {
   moveNumber: number;
@@ -27,9 +41,10 @@ function groupMoves(moves: MoveRecord[]): MovePair[] {
   return pairs;
 }
 
-export function MoveList({ moves, activePly, onSelectPly }: MoveListProps) {
+export function MoveList({ moves, activePly, reviewMoves = [], onSelectPly }: MoveListProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pairs = groupMoves(moves);
+  const reviewMap = new Map<number, MoveReviewItem>(reviewMoves.map((m) => [m.ply, m]));
 
   useEffect(() => {
     const el = containerRef.current;
@@ -63,25 +78,53 @@ export function MoveList({ moves, activePly, onSelectPly }: MoveListProps) {
               <button
                 type="button"
                 onClick={() => onSelectPly(pair.white.ply)}
-                className={`cursor-pointer rounded px-2 py-0.5 text-left font-mono text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                className={`flex cursor-pointer items-center justify-between gap-1 rounded px-2 py-0.5 text-left font-mono text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                   whiteSelected
                     ? "bg-sky-600 font-semibold text-white"
                     : "text-slate-800 hover:bg-slate-200/80 dark:text-slate-200 dark:hover:bg-slate-800/60"
                 }`}
               >
-                {pair.white.move.san}
+                <span>{pair.white.move.san}</span>
+                {(() => {
+                  const cls = reviewMap.get(pair.white.ply)?.classification;
+                  const meta = cls ? REVIEW_BADGE_META[cls] : undefined;
+                  return meta ? (
+                    <span
+                      title={meta.title}
+                      className={`shrink-0 font-sans text-[11px] font-extrabold ${
+                        whiteSelected ? "text-white" : meta.colorClass
+                      }`}
+                    >
+                      {meta.symbol}
+                    </span>
+                  ) : null;
+                })()}
               </button>
               {pair.black ? (
                 <button
                   type="button"
                   onClick={() => onSelectPly(pair.black!.ply)}
-                  className={`cursor-pointer rounded px-2 py-0.5 text-left font-mono text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                  className={`flex cursor-pointer items-center justify-between gap-1 rounded px-2 py-0.5 text-left font-mono text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                     blackSelected
                       ? "bg-sky-600 font-semibold text-white"
                       : "text-slate-800 hover:bg-slate-200/80 dark:text-slate-200 dark:hover:bg-slate-800/60"
                   }`}
                 >
-                  {pair.black.move.san}
+                  <span>{pair.black.move.san}</span>
+                  {(() => {
+                    const cls = reviewMap.get(pair.black.ply)?.classification;
+                    const meta = cls ? REVIEW_BADGE_META[cls] : undefined;
+                    return meta ? (
+                      <span
+                        title={meta.title}
+                        className={`shrink-0 font-sans text-[11px] font-extrabold ${
+                          blackSelected ? "text-white" : meta.colorClass
+                        }`}
+                      >
+                        {meta.symbol}
+                      </span>
+                    ) : null;
+                  })()}
                 </button>
               ) : (
                 <span />

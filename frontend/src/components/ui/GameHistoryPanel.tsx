@@ -132,6 +132,7 @@ export function GameHistoryPanel({
         <MoveList
           moves={currentGame?.moves ?? []}
           activePly={replayPly}
+          reviewMoves={review?.moves ?? []}
           onSelectPly={(ply) => onChangeReplayPly(ply)}
         />
 

@@ -251,6 +251,18 @@ export default function HomePage() {
           ? "Tài khoản"
           : "";
 
+  const activeReviewMove =
+    replayPly !== null && replayPly >= 1 && review
+      ? (review.moves[replayPly - 1] ?? null)
+      : null;
+  const suggestedMove =
+    activeReviewMove &&
+    activeReviewMove.classification !== "best" &&
+    activeReviewMove.classification !== "brilliant" &&
+    activeReviewMove.classification !== "great"
+      ? activeReviewMove.best_move
+      : null;
+
   const canUndo =
     game !== null &&
     game.moves.length > 0 &&
@@ -381,6 +393,7 @@ export default function HomePage() {
               boardOrientation={boardOrientation}
               isCheck={replayPly === null && (game?.is_check ?? false)}
               lastMove={displayedLastMove}
+              suggestedMove={suggestedMove}
               legalMoves={activeLegalMoves}
               theme={theme}
               immersive
@@ -418,6 +431,7 @@ export default function HomePage() {
                 boardOrientation={boardOrientation}
                 isCheck={replayPly === null && (game?.is_check ?? false)}
                 lastMove={displayedLastMove}
+                suggestedMove={suggestedMove}
                 legalMoves={activeLegalMoves}
                 showNotation={showCoordinates}
                 immersive
@@ -492,10 +506,16 @@ export default function HomePage() {
         moveCount={totalMoves}
         replayPly={replayPly}
         isReplayMode={replayPly !== null}
+        activeReviewMove={activeReviewMove}
+        hasReview={review !== null}
+        isReviewing={isReviewing}
         onChangeReplayPly={setReplayPly}
         onForkFromPly={(ply) => {
           setDismissedEndOverlayGameId(null);
           void forkFromPly(ply);
+        }}
+        onAnalyzeGame={() => {
+          void analyzeCurrentGame();
         }}
         hasOngoingGame={game !== null && game.status === "ongoing"}
         username={user?.username ?? null}

@@ -11,6 +11,7 @@ export interface ChessBoard2DProps {
   boardOrientation?: TurnColor;
   isCheck?: boolean;
   lastMove?: string | null;
+  suggestedMove?: string | null;
   legalMoves?: string[];
   showNotation?: boolean;
   immersive?: boolean;
@@ -84,6 +85,7 @@ export function buildSquareStyles(
   lastMove: string | null,
   selectedSquare: string | null = null,
   legalTargets: string[] = [],
+  suggestedMove: string | null = null,
 ): Record<string, CSSProperties> {
   const styles: Record<string, CSSProperties> = {};
 
@@ -95,6 +97,16 @@ export function buildSquareStyles(
     };
     styles[fromSquare] = lastMoveHighlight;
     styles[toSquare] = lastMoveHighlight;
+  }
+
+  if (suggestedMove && suggestedMove.length >= 4) {
+    const sugFrom = suggestedMove.slice(0, 2);
+    const sugTo = suggestedMove.slice(2, 4);
+    const sugHighlight: CSSProperties = {
+      backgroundColor: "rgba(16, 185, 129, 0.34)",
+    };
+    styles[sugFrom] = sugHighlight;
+    styles[sugTo] = sugHighlight;
   }
 
   if (selectedSquare) {
@@ -129,6 +141,7 @@ export function ChessBoard2D({
   boardOrientation = "white",
   isCheck = false,
   lastMove = null,
+  suggestedMove = null,
   legalMoves = [],
   showNotation = true,
   immersive = false,
@@ -199,7 +212,18 @@ export function ChessBoard2D({
     lastMove,
     selectedSquare,
     legalTargets,
+    suggestedMove,
   );
+  const arrows =
+    suggestedMove && suggestedMove.length >= 4
+      ? [
+          {
+            startSquare: suggestedMove.slice(0, 2),
+            endSquare: suggestedMove.slice(2, 4),
+            color: "#10b981",
+          },
+        ]
+      : [];
 
   const containerClass = immersive
     ? "relative aspect-square w-[min(74vh,88vw)] max-w-[760px] overflow-hidden rounded-2xl border-4 border-amber-950/80 shadow-[0_24px_80px_rgba(0,0,0,0.65)] dark:border-stone-800"
@@ -216,6 +240,7 @@ export function ChessBoard2D({
           showNotation,
           animationDurationInMs: 180,
           squareStyles,
+          arrows,
           darkSquareStyle: { backgroundColor: "#769656" },
           lightSquareStyle: { backgroundColor: "#eeeed2" },
           darkSquareNotationStyle: { color: "#f8f6e8", fontWeight: 600 },
