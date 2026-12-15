@@ -212,7 +212,7 @@ describe("GamePanel", () => {
     expect(alert.textContent).toContain("Nước đi e2 → e5 không đúng luật");
 
     rerender(<ToastBanner message="Đã sao chép PGN." tone="success" onDismiss={onDismiss} />);
-    expect(screen.getByRole("alert").textContent).toContain("Thành công");
+    expect(screen.getByRole("status").textContent).toContain("Thành công");
 
     fireEvent.click(screen.getByRole("button", { name: "Đóng thông báo" }));
     expect(onDismiss).toHaveBeenCalledTimes(1);

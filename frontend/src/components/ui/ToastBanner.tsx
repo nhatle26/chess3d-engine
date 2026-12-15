@@ -56,12 +56,12 @@ export function ToastBanner({
   durationMs = 3500,
 }: ToastBannerProps) {
   useEffect(() => {
-    if (!message) {
+    if (!message || tone === "error") {
       return;
     }
     const timer = window.setTimeout(onDismiss, durationMs);
     return () => window.clearTimeout(timer);
-  }, [message, durationMs, onDismiss]);
+  }, [message, tone, durationMs, onDismiss]);
 
   if (!message) {
     return null;
@@ -71,7 +71,7 @@ export function ToastBanner({
 
   return (
     <div
-      role="alert"
+      role={tone === "error" ? "alert" : "status"}
       className={`fixed top-4 right-4 z-50 flex max-w-sm items-start gap-3 rounded-xl border bg-white/95 px-4 py-3 text-sm text-slate-900 shadow-2xl backdrop-blur dark:bg-slate-900/95 dark:text-slate-100 ${style.border}`}
     >
       <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${style.dot}`} />
@@ -85,7 +85,7 @@ export function ToastBanner({
         type="button"
         onClick={onDismiss}
         aria-label="Đóng thông báo"
-        className="cursor-pointer rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+        className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded text-xs text-slate-500 hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
       >
         ✕
       </button>

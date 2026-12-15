@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import type { TurnColor } from "@/types/game";
 
 export type PromotionPiece = "q" | "r" | "b" | "n";
@@ -26,9 +27,21 @@ export function PromotionPicker({
   onSelect,
   onCancel,
 }: PromotionPickerProps) {
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onCancel();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onCancel]);
+
   return (
     <div
       role="dialog"
+      aria-modal="true"
       aria-label={`Chọn quân phong cấp tại ${targetSquare}`}
       className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/45 backdrop-blur-[1px]"
       onClick={onCancel}
@@ -60,7 +73,7 @@ export function PromotionPicker({
         <button
           type="button"
           onClick={onCancel}
-          className="cursor-pointer text-[11px] text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+          className="cursor-pointer rounded px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
         >
           Hủy
         </button>

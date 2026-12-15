@@ -116,7 +116,7 @@ export function GameHistoryPanel({
             <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               Lịch sử &amp; Xem lại
             </h3>
-            <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
+            <p className="text-xs font-medium tabular-nums text-slate-600 dark:text-slate-400">
               {replayPly !== null
                 ? `Đang xem nước ${activePly}/${totalMoves}`
                 : `Nước mới nhất (${totalMoves})`}
@@ -141,7 +141,7 @@ export function GameHistoryPanel({
             <Button
               variant="ghost"
               size="sm"
-              className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-slate-100 p-0 text-slate-700 transition-all hover:bg-slate-200 active:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700/60 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-slate-100 p-0 text-slate-700 transition-colors hover:bg-slate-200 active:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700/60 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               aria-label="Về nước đầu tiên"
               title="Về nước đầu tiên (Home)"
               disabled={!currentGame || totalMoves === 0 || activePly === 0}
@@ -155,7 +155,7 @@ export function GameHistoryPanel({
             <Button
               variant="ghost"
               size="sm"
-              className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-slate-100 p-0 text-slate-700 transition-all hover:bg-slate-200 active:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700/60 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-slate-100 p-0 text-slate-700 transition-colors hover:bg-slate-200 active:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700/60 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               aria-label="Lùi một nước"
               title="Lùi một nước (←)"
               disabled={!currentGame || totalMoves === 0 || activePly <= 0}
@@ -168,7 +168,7 @@ export function GameHistoryPanel({
             <Button
               variant="ghost"
               size="sm"
-              className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-slate-100 p-0 text-slate-700 transition-all hover:bg-slate-200 active:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700/60 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-slate-100 p-0 text-slate-700 transition-colors hover:bg-slate-200 active:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700/60 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               aria-label="Tiến một nước"
               title="Tiến một nước (→)"
               disabled={!currentGame || totalMoves === 0 || activePly >= totalMoves}
@@ -181,7 +181,7 @@ export function GameHistoryPanel({
             <Button
               variant="ghost"
               size="sm"
-              className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-slate-100 p-0 text-slate-700 transition-all hover:bg-slate-200 active:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700/60 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-slate-100 p-0 text-slate-700 transition-colors hover:bg-slate-200 active:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700/60 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               aria-label="Tới nước cuối cùng"
               title="Tới nước cuối cùng (End)"
               disabled={!currentGame || totalMoves === 0 || activePly === totalMoves}
@@ -269,7 +269,12 @@ export function GameHistoryPanel({
         )}
 
         {showPgn && pgnText && (
-          <pre className="mt-3 max-h-32 overflow-auto rounded border border-slate-200 bg-slate-50 p-2 font-mono text-[11px] text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
+          <pre
+            tabIndex={0}
+            role="region"
+            aria-label="Nội dung PGN"
+            className="mt-3 max-h-32 overflow-auto overscroll-contain rounded border border-slate-200 bg-slate-50 p-2 font-mono text-xs text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
+          >
             {pgnText}
           </pre>
         )}
@@ -292,7 +297,7 @@ export function GameHistoryPanel({
         {historyTab === "stats" ? (
           <StatsPanel stats={stats} />
         ) : (
-          <div className="max-h-[340px] overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950/60">
+          <div className="max-h-[340px] overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950/60">
           {visibleSavedGames.length === 0 ? (
             <p className="py-6 text-center text-xs font-medium text-slate-600 dark:text-slate-400">
               Chưa có ván nào có nước đi được lưu.
@@ -310,7 +315,7 @@ export function GameHistoryPanel({
                     <button
                       type="button"
                       onClick={() => onSelectGame(item.game_id)}
-                      className={`flex w-full cursor-pointer flex-col gap-1.5 py-2.5 pr-9 pl-3 text-left transition hover:bg-slate-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:hover:bg-slate-800/70 ${
+                      className={`flex w-full cursor-pointer flex-col gap-1.5 py-2.5 pr-11 pl-3 text-left transition-colors hover:bg-slate-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:hover:bg-slate-800/70 ${
                         isSelected
                           ? "bg-sky-50 text-sky-900 dark:bg-slate-800/90 dark:text-sky-200"
                           : "text-slate-800 dark:text-slate-200"
@@ -324,7 +329,7 @@ export function GameHistoryPanel({
                         </span>
                         <Badge tone={resultInfo.tone}>{resultInfo.label}</Badge>
                       </div>
-                      <div className="flex w-full items-center justify-between text-xs">
+                      <div className="flex w-full items-center justify-between text-xs tabular-nums">
                         <span className="font-medium text-slate-700 dark:text-slate-300">
                           {item.mode === "pve" ? `Cầm ${colorLabel} · ` : ""}
                           {item.move_count} nước
@@ -339,7 +344,7 @@ export function GameHistoryPanel({
                       aria-label="Ẩn ván khỏi danh sách"
                       title="Ẩn ván khỏi danh sách"
                       onClick={() => setHiddenGameIds((prev) => [...prev, item.game_id])}
-                      className="absolute right-2 cursor-pointer rounded p-1 text-slate-400 opacity-0 transition group-hover:opacity-100 hover:bg-slate-200 hover:text-rose-600 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:hover:bg-slate-700 dark:hover:text-rose-400"
+                      className="absolute right-2 flex h-8 w-8 cursor-pointer items-center justify-center rounded text-slate-500 opacity-60 transition hover:bg-slate-200 hover:text-rose-600 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 sm:opacity-0 sm:group-hover:opacity-100 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-rose-400"
                     >
                       <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <polyline points="3 6 5 6 21 6" />

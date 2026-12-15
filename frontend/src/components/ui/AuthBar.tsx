@@ -84,28 +84,44 @@ export function AuthBar({
           }}
           className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-300 bg-white p-2.5 text-xs shadow-lg dark:border-slate-800 dark:bg-slate-900"
         >
+          <label htmlFor="auth-username" className="sr-only">
+            Tên đăng nhập
+          </label>
           <input
+            id="auth-username"
+            name="username"
             type="text"
+            autoComplete="username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             placeholder="Tên đăng nhập"
             required
             minLength={3}
-            className="w-32 rounded border border-slate-300 bg-slate-50 px-2 py-1 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            className="w-36 rounded border border-slate-300 bg-slate-50 px-2 py-1 text-base text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 sm:w-32 sm:text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           />
+          <label htmlFor="auth-password" className="sr-only">
+            Mật khẩu
+          </label>
           <input
+            id="auth-password"
+            name="password"
             type="password"
+            autoComplete={mode === "register" ? "new-password" : "current-password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Mật khẩu (>=6)"
             required
             minLength={6}
-            className="w-32 rounded border border-slate-300 bg-slate-50 px-2 py-1 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            className="w-36 rounded border border-slate-300 bg-slate-50 px-2 py-1 text-base text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 sm:w-32 sm:text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           />
           <Button type="submit" variant="primary" size="sm" disabled={isAuthLoading}>
             {mode === "register" ? "Tạo tài khoản" : "Vào"}
           </Button>
-          {authError && <span className="w-full text-rose-600 dark:text-rose-300">{authError}</span>}
+          {authError && (
+            <span role="alert" className="w-full text-rose-600 dark:text-rose-300">
+              {authError}
+            </span>
+          )}
         </form>
       )}
     </div>

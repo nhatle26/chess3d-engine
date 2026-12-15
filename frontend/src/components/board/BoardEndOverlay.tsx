@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { Button } from "@/components/ui/primitives";
 import { formatGameOutcomeTitle } from "@/lib/labels";
 import type { GameStateResponse } from "@/types/game";
@@ -19,9 +20,21 @@ export function BoardEndOverlay({
 }: BoardEndOverlayProps) {
   const title = formatGameOutcomeTitle(game);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
   return (
     <div
       role="dialog"
+      aria-modal="true"
       aria-label="Kết quả ván đấu"
       className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]"
     >
@@ -30,7 +43,7 @@ export function BoardEndOverlay({
           type="button"
           onClick={onClose}
           aria-label="Đóng thông báo kết quả"
-          className="absolute top-3 right-3 cursor-pointer rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+          className="absolute top-3 right-3 flex h-7 w-7 cursor-pointer items-center justify-center rounded text-xs text-slate-500 hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
         >
           ✕
         </button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { ContactShadows, OrbitControls, useGLTF } from "@react-three/drei";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -139,7 +139,9 @@ function StauntonPieceModel({
     if (piece.kind !== "n") {
       return 0;
     }
-    const baseFacing = piece.color === "white" ? Math.PI : 0;
+    // Face toward the opponent / own pawns (into the board):
+    // white knights face -z (0), black knights face +z (Math.PI), flipped when board is black-oriented.
+    const baseFacing = piece.color === "white" ? 0 : Math.PI;
     return boardOrientation === "black" ? baseFacing + Math.PI : baseFacing;
   }, [piece.kind, piece.color, boardOrientation]);
 
@@ -153,6 +155,48 @@ function StauntonPieceModel({
         e.stopPropagation();
         onSelect();
       }}
+    />
+  );
+}
+
+function ViewerFollowingLight() {
+  const lightRef = useRef<THREE.DirectionalLight | null>(null);
+  const dirVec = useMemo(() => new THREE.Vector3(), []);
+
+  useFrame(({ camera }) => {
+    if (!lightRef.current) {
+      return;
+    }
+    // Position key light behind and slightly right of the viewer's camera
+    // so shadows always fall away from the user's viewing angle.
+    dirVec.set(camera.position.x, 0, camera.position.z);
+    if (dirVec.lengthSq() < 0.001) {
+      dirVec.set(0, 0, 1);
+    } else {
+      dirVec.normalize();
+    }
+    const rightX = dirVec.z;
+    const rightZ = -dirVec.x;
+    lightRef.current.position.set(
+      dirVec.x * 7 + rightX * 4,
+      12,
+      dirVec.z * 7 + rightZ * 4,
+    );
+  });
+
+  return (
+    <directionalLight
+      ref={lightRef}
+      position={[4, 12, 7]}
+      intensity={1.75}
+      color="#fff7ed"
+      castShadow
+      shadow-mapSize={[1024, 1024]}
+      shadow-camera-left={-6}
+      shadow-camera-right={6}
+      shadow-camera-top={6}
+      shadow-camera-bottom={-6}
+      shadow-bias={-0.0005}
     />
   );
 }
@@ -317,14 +361,8 @@ export function ChessBoard3D({
         {immersive && <fog attach="fog" args={[bgColor, 20, 44]} />}
         <hemisphereLight args={["#ffffff", "#94a3b8", 1.25]} />
         <ambientLight intensity={0.9} />
-        <directionalLight
-          position={[6, 12, 8]}
-          intensity={1.75}
-          color="#fff7ed"
-          castShadow
-          shadow-mapSize={[1024, 1024]}
-        />
-        <directionalLight position={[-6, 9, -6]} intensity={1.05} color="#e0f2fe" />
+        <ViewerFollowingLight />
+        <directionalLight position={[-6, 9, -6]} intensity={0.85} color="#e0f2fe" />
 
         {/* Extended studio tabletop in immersive mode */}
         {immersive && (

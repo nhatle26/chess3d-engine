@@ -64,7 +64,9 @@ export function MoveList({ moves, activePly, reviewMoves = [], onSelectPly }: Mo
   return (
     <div
       ref={containerRef}
-      className="max-h-52 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-1.5 dark:border-slate-800 dark:bg-slate-950/60"
+      role="region"
+      aria-label="Danh sách nước đi"
+      className="max-h-52 overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-slate-50 p-1.5 dark:border-slate-800 dark:bg-slate-950/60"
     >
       <div className="grid grid-cols-[2.25rem_1fr_1fr] items-center gap-1">
         {pairs.map((pair) => {
@@ -77,6 +79,7 @@ export function MoveList({ moves, activePly, reviewMoves = [], onSelectPly }: Mo
               </span>
               <button
                 type="button"
+                aria-current={whiteSelected ? "step" : undefined}
                 onClick={() => onSelectPly(pair.white.ply)}
                 className={`flex cursor-pointer items-center justify-between gap-1 rounded px-2 py-0.5 text-left font-mono text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                   whiteSelected
@@ -103,6 +106,7 @@ export function MoveList({ moves, activePly, reviewMoves = [], onSelectPly }: Mo
               {pair.black ? (
                 <button
                   type="button"
+                  aria-current={blackSelected ? "step" : undefined}
                   onClick={() => onSelectPly(pair.black!.ply)}
                   className={`flex cursor-pointer items-center justify-between gap-1 rounded px-2 py-0.5 text-left font-mono text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                     blackSelected
