@@ -14,13 +14,41 @@ const REVIEW_BADGE_META: Record<
   MoveClassification,
   { symbol: string; colorClass: string; title: string }
 > = {
-  brilliant: { symbol: "!!", colorClass: "text-cyan-400", title: "Thiên tài" },
-  great: { symbol: "!", colorClass: "text-blue-500", title: "Tuyệt vời" },
-  best: { symbol: "★", colorClass: "text-emerald-500", title: "Tốt nhất" },
-  good: { symbol: "✓", colorClass: "text-teal-500", title: "Hay" },
-  inaccuracy: { symbol: "?!", colorClass: "text-amber-400", title: "Thiếu chính xác" },
-  mistake: { symbol: "?", colorClass: "text-orange-500", title: "Sai lầm" },
-  blunder: { symbol: "??", colorClass: "text-rose-500", title: "Sai nghiêm trọng" },
+  brilliant: {
+    symbol: "!!",
+    colorClass: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300",
+    title: "Thiên tài",
+  },
+  great: {
+    symbol: "!",
+    colorClass: "bg-blue-500/15 text-blue-700 dark:text-blue-300",
+    title: "Tuyệt vời",
+  },
+  best: {
+    symbol: "★",
+    colorClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+    title: "Tốt nhất",
+  },
+  good: {
+    symbol: "✓",
+    colorClass: "bg-teal-500/15 text-teal-700 dark:text-teal-300",
+    title: "Hay",
+  },
+  inaccuracy: {
+    symbol: "?!",
+    colorClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+    title: "Thiếu chính xác",
+  },
+  mistake: {
+    symbol: "?",
+    colorClass: "bg-orange-500/15 text-orange-700 dark:text-orange-300",
+    title: "Sai lầm",
+  },
+  blunder: {
+    symbol: "??",
+    colorClass: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+    title: "Sai nghiêm trọng",
+  },
 };
 
 interface MovePair {
@@ -94,8 +122,8 @@ export function MoveList({ moves, activePly, reviewMoves = [], onSelectPly }: Mo
                   return meta ? (
                     <span
                       title={meta.title}
-                      className={`shrink-0 font-sans text-[11px] font-extrabold ${
-                        whiteSelected ? "text-white" : meta.colorClass
+                      className={`shrink-0 rounded px-1 py-0.5 font-sans text-[10px] leading-none font-extrabold ${
+                        whiteSelected ? "bg-white/20 text-white" : meta.colorClass
                       }`}
                     >
                       {meta.symbol}
@@ -121,8 +149,8 @@ export function MoveList({ moves, activePly, reviewMoves = [], onSelectPly }: Mo
                     return meta ? (
                       <span
                         title={meta.title}
-                        className={`shrink-0 font-sans text-[11px] font-extrabold ${
-                          blackSelected ? "text-white" : meta.colorClass
+                        className={`shrink-0 rounded px-1 py-0.5 font-sans text-[10px] leading-none font-extrabold ${
+                          blackSelected ? "bg-white/20 text-white" : meta.colorClass
                         }`}
                       >
                         {meta.symbol}

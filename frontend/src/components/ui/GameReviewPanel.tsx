@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Badge, Button } from "@/components/ui/primitives";
 import type { GameReviewResponse, MoveClassification, MoveReviewItem } from "@/types/game";
 
@@ -37,10 +38,14 @@ export function GameReviewPanel({
   onSelectPly,
   onClose,
 }: GameReviewPanelProps) {
+  const [selectedFilter, setSelectedFilter] = useState<MoveClassification | null>(null);
   const moves = review.moves;
   if (moves.length === 0) {
     return null;
   }
+  const filteredMoves = selectedFilter
+    ? moves.filter((m) => m.classification === selectedFilter)
+    : [];
 
   const width = 320;
   const height = 84;
@@ -92,20 +97,81 @@ export function GameReviewPanel({
             return null;
           }
           const meta = CLASSIFICATION_META[key];
+          const isSelected = selectedFilter === key;
           return (
-            <div
+            <button
               key={key}
-              className="flex items-center justify-between rounded bg-slate-50 px-2 py-1 dark:bg-slate-950/70"
+              type="button"
+              disabled={count === 0}
+              aria-pressed={isSelected}
+              onClick={() => {
+                if (isSelected) {
+                  setSelectedFilter(null);
+                  return;
+                }
+                setSelectedFilter(key);
+                const firstMatch = moves.find((m) => m.classification === key);
+                if (firstMatch) {
+                  onSelectPly(firstMatch.ply);
+                }
+              }}
+              className={`flex items-center justify-between rounded px-2 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                count === 0
+                  ? "cursor-default bg-slate-50/70 opacity-60 dark:bg-slate-950/40"
+                  : isSelected
+                    ? "cursor-pointer bg-sky-50 ring-1 ring-sky-500 dark:bg-sky-950/60"
+                    : "cursor-pointer bg-slate-50 hover:bg-slate-100 dark:bg-slate-950/70 dark:hover:bg-slate-800/80"
+              }`}
+              title={count > 0 ? `Bấm để xem các nước ${meta.label}` : undefined}
             >
               <span className="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
                 <span className={`font-extrabold ${colorClass}`}>{meta.symbol}</span>
                 <span>{meta.label}</span>
               </span>
-              <span className="font-mono font-bold text-slate-900 dark:text-slate-100">{count}</span>
-            </div>
+              <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100">
+                {count}
+              </span>
+            </button>
           );
         })}
       </div>
+
+      {selectedFilter && filteredMoves.length > 0 && (
+        <div className="mb-2.5 rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+            <span>
+              Các nước {CLASSIFICATION_META[selectedFilter].label.toLowerCase()} ({filteredMoves.length})
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedFilter(null)}
+              className="cursor-pointer text-[11px] font-medium text-sky-600 hover:underline dark:text-sky-400"
+            >
+              Thu gọn
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {filteredMoves.map((m) => {
+              const isCurrent = m.ply === selectedMove.ply;
+              const moveLabel = `${Math.ceil(m.ply / 2)}.${m.ply % 2 === 1 ? "" : ".."} ${m.san}`;
+              return (
+                <button
+                  key={m.ply}
+                  type="button"
+                  onClick={() => onSelectPly(m.ply)}
+                  className={`cursor-pointer rounded-md border px-2 py-1 font-mono text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                    isCurrent
+                      ? "border-sky-500 bg-sky-600 text-white"
+                      : "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  {moveLabel}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="relative overflow-hidden rounded border border-slate-200 bg-slate-900/95 p-1 dark:border-slate-800">
         <svg

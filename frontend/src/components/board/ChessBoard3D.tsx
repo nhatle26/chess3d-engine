@@ -12,7 +12,7 @@ import {
   getPromotionOptions,
 } from "@/components/board/ChessBoard2D";
 import { type PromotionPiece, PromotionPicker } from "@/components/board/PromotionPicker";
-import type { TurnColor } from "@/types/game";
+import type { MoveClassification, TurnColor } from "@/types/game";
 
 export type PieceKind = "p" | "n" | "b" | "r" | "q" | "k";
 
@@ -29,9 +29,11 @@ export interface ChessBoard3DProps {
   isCheck?: boolean;
   lastMove?: string | null;
   suggestedMove?: string | null;
+  moveClassification?: MoveClassification | null;
   legalMoves?: string[];
   theme?: "dark" | "light";
   immersive?: boolean;
+  active?: boolean;
   showCoordinates?: boolean;
   cameraAngleStep?: number;
   disabled?: boolean;
@@ -104,6 +106,18 @@ export function squareToWorldPosition(
   return [file - 3.5, 0, 3.5 - rank];
 }
 
+const WHITE_PIECE_MATERIAL = new THREE.MeshStandardMaterial({
+  color: "#f6efe2",
+  roughness: 0.25,
+  metalness: 0.06,
+});
+
+const BLACK_PIECE_MATERIAL = new THREE.MeshStandardMaterial({
+  color: "#574c46",
+  roughness: 0.34,
+  metalness: 0.08,
+});
+
 function StauntonPieceModel({
   piece,
   position,
@@ -119,11 +133,7 @@ function StauntonPieceModel({
 
   const clonedScene = useMemo(() => {
     const clone = scene.clone(true);
-    const material = new THREE.MeshStandardMaterial({
-      color: piece.color === "white" ? "#f6efe2" : "#574c46",
-      roughness: piece.color === "white" ? 0.25 : 0.34,
-      metalness: piece.color === "white" ? 0.06 : 0.08,
-    });
+    const material = piece.color === "white" ? WHITE_PIECE_MATERIAL : BLACK_PIECE_MATERIAL;
 
     clone.traverse((child) => {
       if (child instanceof THREE.Mesh) {
@@ -211,15 +221,15 @@ function CameraRig({
 
   useEffect(() => {
     const presets: [number, number, number][] = [
-      [0, 7.6, 7.4],
-      [7.4, 7.6, 0],
-      [0, 7.6, -7.4],
-      [-7.4, 7.6, 0],
+      [0, 9.4, 9.2],
+      [9.2, 9.4, 0],
+      [0, 9.4, -9.2],
+      [-9.2, 9.4, 0],
     ];
     const targetPos = presets[cameraAngleStep % presets.length];
     camera.position.set(targetPos[0], targetPos[1], targetPos[2]);
     if (controlsRef.current) {
-      controlsRef.current.target.set(0, 0, 0);
+      controlsRef.current.target.set(0, -0.35, 0.35);
       controlsRef.current.update();
     }
   }, [camera, cameraAngleStep]);
@@ -272,6 +282,64 @@ function CoordinateLabel({
   );
 }
 
+const CLASSIFICATION_3D_BADGE: Record<
+  MoveClassification,
+  { symbol: string; bg: string; fg: string }
+> = {
+  brilliant: { symbol: "!!", bg: "#06b6d4", fg: "#0f172a" },
+  great: { symbol: "!", bg: "#2563eb", fg: "#ffffff" },
+  best: { symbol: "★", bg: "#059669", fg: "#ffffff" },
+  good: { symbol: "✓", bg: "#0d9488", fg: "#ffffff" },
+  inaccuracy: { symbol: "?!", bg: "#facc15", fg: "#0f172a" },
+  mistake: { symbol: "?", bg: "#f97316", fg: "#ffffff" },
+  blunder: { symbol: "??", bg: "#e11d48", fg: "#ffffff" },
+};
+
+function MoveClassificationBadge3D({
+  classification,
+  position,
+}: {
+  classification: MoveClassification;
+  position: [number, number, number];
+}) {
+  const meta = CLASSIFICATION_3D_BADGE[classification];
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.clearRect(0, 0, 128, 128);
+      ctx.beginPath();
+      ctx.arc(64, 64, 54, 0, Math.PI * 2);
+      ctx.fillStyle = meta.bg;
+      ctx.fill();
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+
+      ctx.font = "900 54px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = meta.fg;
+      ctx.fillText(meta.symbol, 64, 67);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return tex;
+  }, [meta.bg, meta.fg, meta.symbol]);
+
+  useEffect(() => {
+    return () => texture.dispose();
+  }, [texture]);
+
+  return (
+    <sprite position={position} scale={[0.48, 0.48, 1]}>
+      <spriteMaterial map={texture} transparent depthTest={false} />
+    </sprite>
+  );
+}
+
 export function ChessBoard3D({
   fen,
   turn = "white",
@@ -279,9 +347,11 @@ export function ChessBoard3D({
   isCheck = false,
   lastMove = null,
   suggestedMove = null,
+  moveClassification = null,
   legalMoves = [],
   theme = "dark",
   immersive = false,
+  active = true,
   showCoordinates = true,
   cameraAngleStep = 0,
   disabled = false,
@@ -349,30 +419,30 @@ export function ChessBoard3D({
   }
 
   const containerClass = immersive
-    ? "relative h-full w-full overflow-hidden bg-slate-200 dark:bg-slate-700"
+    ? "relative h-full w-full overflow-hidden bg-transparent"
     : "relative aspect-square w-full max-w-[min(78vh,820px)] overflow-hidden rounded-xl border border-slate-300 bg-slate-200 shadow-2xl dark:border-slate-700/80 dark:bg-slate-700";
 
-  const bgColor = theme === "light" ? (immersive ? "#dce4ef" : "#e2e8f0") : immersive ? "#334155" : "#334155";
+  const bgColor = theme === "light" ? "#e2e8f0" : "#0f172a";
 
   return (
     <div className={containerClass}>
-      <Canvas shadows camera={{ position: [0, 7.6, 7.4], fov: 40 }}>
-        <color attach="background" args={[bgColor]} />
-        {immersive && <fog attach="fog" args={[bgColor, 20, 44]} />}
-        <hemisphereLight args={["#ffffff", "#94a3b8", 1.25]} />
-        <ambientLight intensity={0.9} />
+      <Canvas
+        shadows
+        gl={{ alpha: true }}
+        frameloop={active ? "always" : "never"}
+        camera={{ position: [0, 9.4, 9.2], fov: 40 }}
+      >
+        {!immersive && <color attach="background" args={[bgColor]} />}
+        <hemisphereLight args={["#ffffff", theme === "light" ? "#94a3b8" : "#334155", theme === "light" ? 1.25 : 0.9]} />
+        <ambientLight intensity={theme === "light" ? 0.9 : 0.65} />
         <ViewerFollowingLight />
-        <directionalLight position={[-6, 9, -6]} intensity={0.85} color="#e0f2fe" />
+        <directionalLight position={[-6, 9, -6]} intensity={theme === "light" ? 0.85 : 0.6} color="#e0f2fe" />
 
-        {/* Extended studio tabletop in immersive mode */}
+        {/* Transparent shadow-catcher tabletop in immersive mode so the page background shows through */}
         {immersive && (
           <mesh position={[0, -0.31, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[48, 48]} />
-            <meshStandardMaterial
-              color={theme === "light" ? "#cbd5e1" : "#475569"}
-              roughness={0.85}
-              metalness={0.04}
-            />
+            <shadowMaterial transparent opacity={theme === "light" ? 0.22 : 0.42} />
           </mesh>
         )}
 
@@ -454,7 +524,7 @@ export function ChessBoard3D({
           );
         })}
 
-        <ContactShadows position={[0, 0.062, 0]} opacity={0.42} scale={9.5} blur={1.6} far={2} />
+        <ContactShadows position={[0, 0.062, 0]} opacity={0.42} scale={9.5} blur={1.6} far={2} frames={1} resolution={256} />
 
         {/* Staunton GLB Pieces */}
         <Suspense fallback={null}>
@@ -471,6 +541,16 @@ export function ChessBoard3D({
             );
           })}
         </Suspense>
+
+        {moveClassification && lastTo && (
+          <MoveClassificationBadge3D
+            classification={moveClassification}
+            position={(() => {
+              const [x, , z] = squareToWorldPosition(lastTo, boardOrientation);
+              return [x + 0.3, 1.35, z - 0.25];
+            })()}
+          />
+        )}
 
         <CameraRig cameraAngleStep={cameraAngleStep} />
       </Canvas>

@@ -354,12 +354,13 @@ export function GamePanel({
             </>
           )}
 
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+          <div>
+            <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
               Thời gian mỗi bên
             </span>
             <SegmentedControl<string>
               ariaLabel="Thời gian mỗi bên"
+              className="w-full"
               disabled={isSettingsLocked}
               value={config.timeControlSeconds ? String(config.timeControlSeconds) : "none"}
               onChange={(val) =>
@@ -368,7 +369,7 @@ export function GamePanel({
                 })
               }
               options={[
-                { value: "none", label: "Không giới hạn" },
+                { value: "none", label: "Vô hạn" },
                 { value: "180", label: "3 phút" },
                 { value: "300", label: "5 phút" },
                 { value: "600", label: "10 phút" },
